@@ -10,13 +10,21 @@ export function endTurn() {
 export function turn(spread, previous, direction) {
   if (motion.matches || !previous.length || document.documentElement.classList.contains('gl')) return
   if (single.matches) {
-    spread.animate(
-      [
-        { opacity: 0.74, transform: `translateX(${direction * 9}px)` },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 180 },
-    )
+    // The reader scrolls freely on a phone. Hinge only the incoming leaf at the sewing.
+    const leaf = spread.firstElementChild
+    const origin = direction > 0 ? '100% center' : '0 center'
+    const pose = (a, f) => ({
+      transformOrigin: origin,
+      transform: `perspective(1100px) rotateY(${-direction * a}deg)`,
+      filter: `brightness(${f})`,
+    })
+    const moving = leaf.animate([pose(28,.72), pose(7,.92), pose(0,1)],
+      { duration: 350, easing: 'cubic-bezier(.21,.61,.35,1)' })
+    finish = () => {
+      moving.cancel()
+      finish = null
+    }
+    moving.onfinish = () => { finish = null }
     return
   }
   const right = Number(direction > 0)

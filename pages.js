@@ -1,13 +1,13 @@
+import { asset } from './assets.js'
 import { instrument } from './transit.js'
 
 export const names = ['index', 'author', 'projects', 'systems', 'research', 'contact']
 export const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
-export const art = (name, cls = '') => `<img class="${cls}" src="art/${name}.webp" alt="" draggable="false">`
+export const art = (name, cls = '') => `<img class="${cls}" src="${asset(`art/${name}.webp`)}" alt="" draggable="false">`
 
 export const arrow = `<svg viewBox="0 0 44 16" aria-hidden="true" fill="currentColor">
   <path d="M1 7.8 35 7C32 5 31 3 30 1Q36 6 43 8Q36 10 30 15Q31 11 35 9L1 8.7Z"/>
   <path d="M2 8 0 5Q5 7 10 8Q4 9 0 11Z"/></svg>`
-export const rule = `<div class="rule" aria-hidden="true"><i></i><b>✥</b><i></i></div>`
 export const title = (text) => `<h2>${text}</h2>`
 const link = (url, text) =>
   `<a class="external" href="${url}" target="_blank" rel="noopener noreferrer">${text} <span aria-hidden="true">↗</span></a>`
@@ -127,52 +127,56 @@ function projects(t, key) {
       [link('https://github.com/Morpho-Hub/MorphoChain', code)],
     ],
   ]
+  const glosses = [
+    t('Of the secret ballot', 'Del voto secreto'),
+    t('Before the bell rings', 'Del pronóstico y la hora'),
+    t('Of missing portraits', 'De las estampas que faltan'),
+    t('Of the odds of a reply', 'De la probabilidad de respuesta'),
+    t('Of land and its backers', 'De la tierra y sus inversores'),
+  ]
   const [id, name, image, lead, body, links] = list.find(([slug]) => slug === key) || list[0]
   return [
     `<nav class="works" aria-label="${t('Projects', 'Proyectos')}">${list
       .map(
         ([slug, label], i) =>
-          `<a href="#projects/${slug}" ${id === slug ? 'aria-current="true"' : ''}><span>${romans[i]}.</span>${label}${arrow}</a>`,
+          `<a href="#projects/${slug}" ${id === slug ? 'aria-current="true"' : ''}><span class="numeral">${romans[i]}.</span><span class="work-name">${label}</span> <span class="gloss">${glosses[i]}</span></a>`,
       )
       .join(
         '',
-      )}</nav><p class="hint">${t('Select a work to read its account.', 'Elegí un proyecto para leer su historia.')}</p>`,
+      )}</nav>${art('errata','errata')}<p class="hint" lang="la">Hic sunt errores.</p>`,
     `<div class="portrait">${art(image)}</div>
-    ${title(name)}<p>${lead}</p><p>${body}</p>
+    ${title(name)}<p class="opening">${lead}</p><p>${body}</p>
     <div class="links">${links.join('')}</div>`,
   ]
 }
 function index(t) {
   const entries = contents(t)
     .map(
-      ([image, label, note], i) =>
+      ([, label, note], i) =>
         `<a class="entry" href="#${names[i + 1]}">
-      ${art(image, 'miniature')}
-      <span class="entry-copy">
-        <span class="entry-title"><span class="numeral">${romans[i]}.</span> ${label}</span>
-        <span class="note">${note}</span>
-      </span>
-      ${arrow}
-      <i class="line"></i>
+      <span class="numeral" aria-hidden="true">${romans[i]}.</span>
+      <span class="entry-copy"><span class="entry-title">${label}</span>
+      <span class="note">${note}.</span></span>
     </a>`,
     )
     .join('')
 
   return [
     `<div class="frontispiece">
-      <div class="rubric"><i></i><span>Ex Libris</span><i></i></div>
+      <div class="rubric" lang="la">Ex Libris</div>
       <h1><span>José Fabián</span> <span>Zumbado Ruiz</span></h1>
-      ${rule}
+
       <div class="profession">${t('Software Engineer', 'Ingeniero de software')}</div>
       <p>${t('From Costa Rica, I build data systems and look for signs of planets in the light of distant stars.', 'Desde Costa Rica, diseño sistemas de datos y busco señales de planetas en la luz de estrellas lejanas.')}</p>
       <a href="#contents" class="to-index">${t('Contents', 'Índice')} ${arrow}</a>
     </div>
     <div class="panorama">${art('eclipse', 'sun') + art('nuremberg', 'town')}</div>`,
     `<nav class="contents" aria-labelledby="index-title" id="contents">
+      <div class="incipit" lang="la" aria-hidden="true">${art('initial-d','initial')}e capitulis</div>
       <h2 id="index-title">${t('Table of Contents', 'Índice de capítulos')}</h2>
-      ${rule}
+
       <div class="entries">${entries}</div>
-    </nav>${art('flourish', 'corner')}`,
+    </nav>${art('concert', 'concert')}`,
   ]
 }
 
@@ -265,7 +269,7 @@ function contact(t) {
     `${art('hare', 'hare')}${title(t('Colophon', 'Colofón'))}
     <p>${t('The city on the first leaf is Nuremberg in 1493. The flowers grew in the margins of French and Flemish Books of Hours. The skin beneath them is a blank leaf from Ghent, written on by no one since the 1470s.', 'La ciudad de la primera hoja es Núremberg en 1493. Las flores crecieron en los márgenes de libros de horas franceses y flamencos. El pergamino es una hoja en blanco de Gante que nadie escribió desde la década de 1470.')}</p>
     <p class="fine">${t('Vellum courtesy of The Cleveland Museum of Art.', 'Pergamino cortesía del Cleveland Museum of Art.')} ${link('https://commons.wikimedia.org/wiki/File:A_hare_sitting_up_on_its_haunches,_14th_C_Wellcome_L0037337.jpg', t('Hare', 'Liebre'))} · Wellcome Library, London · ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')} · ${t('cropped and tinted', 'recorte y ajuste de color')}.</p>
-    ${link('sources.html', t('Illustrations and credits', 'Ilustraciones y créditos'))}`,
+    ${link(asset('sources.html'), t('Illustrations and credits', 'Ilustraciones y créditos'))}`,
   ]
 }
 
@@ -281,8 +285,8 @@ export function getPages(chapter, t, key) {
   ][chapter - 1]
   return [
     `<article class="text">
-       <div class="rubric"><i></i>${t('Chap.', 'Cap.')} ${romans[chapter - 1]}<i></i></div>
-       ${title(label)}${rule}${left}
+       <div class="rubric" lang="la">Capitulum ${romans[chapter - 1]}.</div>
+       ${title(label)}${left}
      </article>`,
     `<article class="text" id="detail">${right}</article>${art('sprig', 'sprig')}`,
   ]

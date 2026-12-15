@@ -134,6 +134,8 @@ test('Desktop turns can be interrupted and a mobile swipe goes forward', async (
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
+  // Wait for an actual first leaf before checking interruptions mid-turn.
+  await page.waitForFunction(() => !window.__codex || document.documentElement.classList.contains('gl'))
   await page.keyboard.press('ArrowRight')
   // The flat codex slices the leaf into strips; the lit book marks the turn on <html>.
   await expect(page.locator('.turn, html[data-turn]')).toHaveCount(1)
@@ -143,6 +145,9 @@ test('Desktop turns can be interrupted and a mobile swipe goes forward', async (
   await leaf(page, 'author')
   await expect(page.locator('.turn')).toHaveCount(0)
   await expect(page.locator('.leaf')).toHaveCount(2)
+  await page.waitForFunction(() => !window.__codex ||
+    (window.__codex.open?.chapter === 1 && !window.__codex.turn))
+  await expect(page.locator('html[data-turn]')).toHaveCount(0)
 })
 
 test('Accessible controls and reading order', async ({ page }) => {
@@ -166,4 +171,52 @@ test('An unavailable reader still exposes the original portfolio', async ({ page
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Software' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Email' })).toHaveAttribute('href', /^mailto:/)
+})
+
+test('Early navigation and transcription preserve the requested project', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('ArrowRight')
+  await leaf(page, 'author')
+  await page.goto('/#projects/album')
+  await page.locator('#transcribe').click()
+  await expect(page.locator('#book')).toHaveAttribute('data-reading', 'plain')
+  await expect(page.locator('#detail h2')).toHaveCSS('font-family', /Garamond/)
+  await page.reload()
+  await expect(page.locator('#detail h2')).toHaveText('Album Bot')
+  await expect(page.locator('#transcribe')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#transcribe').click()
+  await expect(page.locator('#detail h2')).toHaveCSS('font-family', /Textura/)
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => ['Textura', 'Cursiva'].every(name =>
+    [...document.fonts].some(f => f.family === name && f.status === 'loaded')))).toBe(true)
+})
+
+test('The mesh follows a drag, springs back, then turns and survives a narrow viewport', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'The mobile reader uses flowing pages')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await page.waitForFunction(() => document.documentElement.classList.contains('gl'))
+  const drag = async (x) => {
+    await page.mouse.move(1330, 720)
+    await page.mouse.down()
+    await page.mouse.move(x, 535)
+    await page.waitForFunction(x => window.__codex.turn?.mode === 'drag' &&
+      Math.abs(window.__codex.sheets.right.M[0] - (x - innerWidth/2)) < 80, x)
+    await page.waitForTimeout(145)
+    await page.mouse.up()
+    await page.waitForFunction(() => !window.__codex.turn)
+  }
+  await drag(1050)
+  await leaf(page, 'index')
+  await drag(480)
+  await leaf(page, 'author')
+  await page.waitForFunction(() => window.__codex.open?.chapter === 1)
+  expect(await page.evaluate(() => window.__codex.gl.getError())).toBe(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.desk-gl')).toBeHidden()
+  await page.locator('#transcribe').click()
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await expect(page.locator('.desk-gl')).toBeVisible()
+  await expect(page.locator('#book')).toHaveAttribute('data-reading', 'plain')
+  await leaf(page, 'author')
 })

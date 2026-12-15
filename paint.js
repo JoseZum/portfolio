@@ -1,3 +1,4 @@
+import { asset } from './assets.js'
 // Copies a laid-out leaf of the codex onto three canvases the renderer lights as one surface:
 // colour (ink multiplied into the skin), height (grain, letters, raised paint and gold) and
 // material (skin, ink, paint, gold). Layout always comes from the browser, never from here.
@@ -15,7 +16,7 @@ const svgs = new WeakMap()
 function load(src) {
   if (!images.has(src)) {
     const img = new Image()
-    img.src = src
+    img.src = asset(src)
     images.set(src, { img, ready: img.decode().catch(() => {}) })
   }
   return images.get(src)
@@ -31,12 +32,12 @@ const golden = (c) => Math.abs(c.r - GOLD[0]) + Math.abs(c.g - GOLD[1]) + Math.a
 
 // Raised paint and gold, computed once per illustration from its own pixels.
 // Only the illuminated borders carry shell gold; the woodcuts were coloured with plain washes.
-const GILDED = /\/(troyes|bruges|flourish|sprig)\.webp/
+const GILDED = /\/(troyes|bruges|flourish|sprig|initial-d)\.webp/
 function relief(entry) {
   if (entry.relief) return entry.relief
   const gilded = GILDED.test(entry.img.src)
   const { img } = entry
-  const scale = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight))
+  const scale = Math.min(1, 1840 / Math.max(img.naturalWidth, img.naturalHeight))
   const w = Math.max(1, Math.round(img.naturalWidth * scale))
   const h = Math.max(1, Math.round(img.naturalHeight * scale))
   const src = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })
@@ -380,6 +381,7 @@ function drawOp(ctx, op, layer) {
   switch (op.k) {
     case 'text': {
       ctx.font = op.font
+      ctx.fontKerning = 'normal'
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${op.ls}px`
       ctx.fillStyle = gray ?? op.color
       if (op.shadow && layer === 'albedo') {
@@ -500,6 +502,14 @@ export function draw(page, target, side, r = [0, 0, page.W, page.H]) {
     drawOp(a, op, 'albedo')
     drawOp(h, op, 'height')
     drawOp(m, op, 'mat')
+  }
+  // Reintroduce the scan over ink and washes. Grain in the base colour alone disappears
+  // under opaque blackletter and the height of the leaf would be lost below a gilded area.
+  for (const [ctx, opacity] of [[a, .24], [h, .26]]) {
+    ctx.globalCompositeOperation = 'overlay'
+    ctx.globalAlpha = opacity
+    ctx.fillStyle = grainFill
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
   }
   a.restore()
   h.restore()

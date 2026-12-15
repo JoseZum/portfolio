@@ -1,3 +1,4 @@
+import { asset } from './assets.js'
 import { names, romans, arrow, contents, getPages, explain, art } from './pages.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
@@ -8,13 +9,15 @@ const spread = document.querySelector('#spread')
 const tools = document.querySelector('#tools')
 const announce = document.querySelector('#announcement')
 let lang = 'en'
+book.dataset.reading = 'original'
 try {
+  if (localStorage.getItem('codexTranscription') === 'true') book.dataset.reading = 'plain'
   lang = localStorage.getItem('codexLang') === 'es' ? 'es' : 'en'
 } catch {}
 const t = (en, es) => (lang === 'es' ? es : en)
 let current = -1
 let stopInstrument
-const audio = new Audio('art/page-turn.mp3')
+const audio = new Audio(asset('art/page-turn.mp3'))
 audio.volume = 0.35
 function rustle() {
   audio.currentTime = 0
@@ -30,7 +33,7 @@ const soundIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentCo
 </svg>`
 
 function spreadMarkup(chapter, key) {
-  const vine = chapter === 2 || chapter === 3 ? 'bruges' : 'troyes'
+  const vine = chapter === 3 ? 'bruges' : 'troyes'
   return getPages(chapter, t, key)
     .map(
       (content, side) => `
@@ -39,7 +42,7 @@ function spreadMarkup(chapter, key) {
       <div class="ink">
         ${side ? '' : art(vine, 'vine')}
         ${content}
-        <span class="number" aria-hidden="true"><i></i>${romans[chapter * 2 + side].toLowerCase()}<i></i></span>
+        <span class="number" aria-hidden="true">${romans[chapter * 2 + side].toLowerCase()}</span>
       </div>
       <div class="grain"></div>
     </section>`,
@@ -53,6 +56,7 @@ function toolsMarkup(chapter) {
        <button lang="en" aria-label="EN · English" aria-pressed="${lang === 'en'}">EN</button>
        <button lang="es" aria-label="ES · Español" aria-pressed="${lang === 'es'}">ES</button>
     </div>
+    <button id="transcribe" aria-pressed="${book.dataset.reading === 'plain'}">${book.dataset.reading === 'plain' ? t('Manuscript', 'Manuscrito') : t('Transcription', 'Transcripción')}</button>
     <div class="controls">
       ${chapter ? `<a class="previous" href="#${names[chapter - 1]}">${arrow} ${t('Prev', 'Anterior')}</a>` : ''}
       <button id="sound" aria-label="${soundLabel()}" aria-pressed="${sound}">${soundIcon}<span>${soundLabel()}</span></button>
@@ -108,7 +112,16 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 tools.addEventListener('click', (e) => {
   const button = e.target.closest('button')
   if (!button) return
-  if (button.lang) {
+  if (button.id === 'transcribe') {
+    const plain = book.dataset.reading !== 'plain'
+    book.dataset.reading = plain ? 'plain' : 'original'
+    try {
+      localStorage.setItem('codexTranscription', String(plain))
+    } catch {}
+    button.setAttribute('aria-pressed', String(plain))
+    button.textContent = plain ? t('Manuscript', 'Manuscrito') : t('Transcription', 'Transcripción')
+    rendered(current)
+  } else if (button.lang) {
     const selected = spread.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage
     const controls = [...spread.querySelectorAll('input')].map((input) => input.value)
     lang = button.lang
@@ -196,7 +209,8 @@ let touch
 spread.addEventListener(
   'touchstart',
   (e) => {
-    touch = !e.target.closest('a,button,input,label') && e.touches.length === 1 ? e.touches[0] : null
+    touch = !document.documentElement.classList.contains('gl') &&
+      !e.target.closest('a,button,input,label') && e.touches.length === 1 ? e.touches[0] : null
   },
   { passive: true },
 )
