@@ -65,7 +65,7 @@ const out = path.resolve(outfile || (studio ? '../Entrega/Medieval-Editor.html' 
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c')
 const editor = () => read('tools/studio.html')
   .replace('/*STYLE*/', () => read('tools/studio.css'))
-  .replace('/*CODE*/', () => read('tools/studio.js'))
+  .replace('/*CODE*/', () => read('tools/studio.js') + '\n' + read('tools/organize.js'))
   .replace('/*PROJECT*/', () => encode({id:'codex-v3',changes:{},extras:[],images:{}}))
   .replace('/*BOOK*/', () => encode(result))
 fs.mkdirSync(path.dirname(out), { recursive: true })

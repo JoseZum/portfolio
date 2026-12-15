@@ -4,7 +4,7 @@ Portafolio bilingüe en forma de códice. La primera doble página reúne la pre
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. El libro que ven los visitantes conserva el lector 3D de la versión 3.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v2/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. El libro que ven los visitantes conserva el lector 3D de la versión 3.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -12,9 +12,20 @@ Abrí [Medieval-Editor.html](snapshots/medieval-studio/Medieval-Editor.html) con
 4. Los estilos y las imágenes se comparten entre idiomas. Una línea nueva usa el texto inicial en ambos idiomas hasta que escribás la otra traducción. Usá la vista de teléfono para ajustar por separado el tamaño y la posición. Revisá ambas vistas si agregaste mucho texto.
 5. Probá los enlaces y los giros en **Preview**. **Edit** o Esc te devuelve al editor. Podés deshacer y rehacer con los botones de arriba o con Ctrl+Z y Ctrl+Mayús+Z.
 
+### Organizar páginas y capítulos
+
+Abrí **Pages** en la barra superior. Seleccioná un capítulo a la izquierda para ver sus páginas a la derecha. En teléfono, las listas aparecen una debajo de la otra.
+
+- **Add chapter** crea un capítulo con su primera página. Podés incluir una nota breve para el índice. **Add page** agrega una página al final del capítulo elegido.
+- **Duplicate** copia la página o el capítulo seleccionado con sus imágenes, traducciones y ediciones. Podés cambiar la copia sin modificar el original.
+- Arrastrá una fila en su lista para cambiar el orden o usá las flechas. Soltá una página encima de otro capítulo para trasladarla. Si trasladás la única página de un capítulo, queda una hoja en blanco.
+- **Rename** cambia el título en el idioma activo. **Open page** vuelve al libro para editar. **Contents** muestra la parte del índice que contiene el capítulo seleccionado.
+
+La portada y el índice permanecen al principio. El índice enlaza a los capítulos y muestra hasta siete por vista. Cada capítulo empieza en la izquierda. Cuando tiene una cantidad impar de páginas, la última queda frente a una hoja de cortesía que podés usar para escribir o colocar imágenes. La numeración romana y la navegación se actualizan solas.
+
 **Save copy** (Ctrl+S) descarga otra copia editable, con los cambios y las imágenes. Guardala para seguir después o en otro dispositivo. Si el navegador admite almacenamiento local, el editor recupera el borrador al abrir el mismo archivo en el mismo perfil. Cambiarle el nombre o borrar los datos del navegador puede dejar ese borrador inaccesible.
 
-**Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. Los capítulos, el paso de página y el funcionamiento del simulador siguen definidos en el código.
+**Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
 Para reconstruir el editor base, ejecutá `node tools/portable.cjs --studio` desde la raíz. Genera `../Entrega/Medieval-Editor.html`. Podés especificar otra ruta al final del comando para conservar las copias existentes.
 

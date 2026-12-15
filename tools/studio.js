@@ -11,6 +11,9 @@ let pen = null, uploadFor, fitRequest, rendering = false
 const past = [], future = []
 const iconPaths = {
   move:'M2 12h20m-3-3 3 3-3 3M5 9l-3 3 3 3M12 2v20m-3-3 3 3 3-3M9 5l3-3 3 3',
+  pages:'M7 3h13v15H7zM4 6v15h13M10 7h7m-7 4h7m-7 4h4',
+  plus:'M12 4v16M4 12h16',duplicate:'M8 8h12v13H8zM4 16V3h12',
+  grip:'M9 5v1m6-1v1M9 11v1m6-1v1M9 17v1m6-1v1',
   book:'M12 6C9 3 5 3 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 2v14M6 8l3 1m6 0 3-1',
   undo:'M9 5 3 11l6 6M4 11h10q7 0 7 8',redo:'m15 5 6 6-6 6m5-6H10q-7 0-7 8',
   desktop:'M2 4h20v13H2zM9 21h6m-3-4v4',phone:'M6 2h12v20H6zM11 19h2',
@@ -117,6 +120,12 @@ function commit(next, label = '') {
   group = label
   groupedAt = now
   future.length = 0
+  const spare = api?.current.pages.find(p=>p.spare)
+  if (spare && next.chapters === draft.chapters &&
+      (next.extras.some(e=>e.scope===spare.id) || Object.keys(next.changes).some(k=>k.startsWith(spare.id+':')))) {
+    next = {...next,chapters:next.chapters.map(c=>c===api.current.chapter
+      ? {...c,pages:[...c.pages,{...spare,spare:false}]} : c)}
+  }
   draft = next
   changed()
 }
@@ -127,7 +136,9 @@ function prune(data) {
 function patch(change, label = '', refresh = false) {
   if (!selected) return
   const row = {...record(), ...change}
-  commit({...draft, changes:{...draft.changes, [selected]:row}}, label && selected+label)
+  const changes = {...draft.changes, [selected]:row}
+  if (lang() in change) syncTitle(changes,selected,change[lang()])
+  commit({...draft,changes}, label && selected+label)
   if (refresh) rebuild()
   else api.change(draft, false)
   track()
@@ -140,13 +151,14 @@ function travel(from, to) {
   draft = from.pop()
   changed()
   rebuild()
+  if ($('organizer').open) drawOrder()
 }
 on('undo', () => travel(past,future))
 on('redo', () => travel(future,past))
 const lang = () => doc.documentElement.lang
 const small = () => win.matchMedia('(max-width:930px)').matches
 const spread = () => doc.getElementById('spread')
-const chapter = () => doc.getElementById('book').dataset.chapter
+const chapter = () => api.current.slug
 const leaf = () => spread().querySelector(side === 'left' ? '.verso' : '.recto')
 const pieces = () => [...leaf().querySelectorAll('[data-piece]')]
 const piece = () => selected && spread().querySelector(`[data-piece="${CSS.escape(selected)}"]`)
@@ -154,10 +166,7 @@ const record = () => draft.changes[selected] || {}
 const place = () => small() ? record().phone ?? record() : record()
 const isPhoto = el => el?.tagName === 'IMG'
 const pressed = (el, flag) => el.setAttribute('aria-pressed', String(flag))
-const work = () => spread().querySelector('.works [aria-current]')?.hash.slice(1)
-function scope() {
-  return (side === 'right' && work()) || chapter() + '/' + side
-}
+const scope = () => leaf().dataset.scope
 function endTyping() {
   const el = doc?.querySelector('[contenteditable]')
   if (el) {
@@ -190,6 +199,10 @@ function show() {
   $('welcome').hidden = !!selected
   if (selected) {
     const photo = isPhoto(el)
+    const numbered = el.hasAttribute('data-automatic')
+    $('copy').readOnly = numbered
+    $('remove').disabled = numbered
+    $('copy').title = numbered ? 'Numbered automatically' : ''
     $('kind').textContent = photo ? 'Image' : 'Text'
     $('moveAcross').hidden = !selected.startsWith('add-')
     $('moveAcross').textContent = side === 'left' ? 'Move to right page' : 'Move to left page'
@@ -212,6 +225,7 @@ function show() {
     $('reset').disabled = !draft.changes[selected] || selected.startsWith('add-') && !record().font && !record().x && !record().y && !record().phone && !record().angle && !record().size && !record().color
     showSize()
   }
+  variants()
   list()
   track()
 }
@@ -252,28 +266,49 @@ function list() {
   }
 }
 const recordFor = el => draft.changes[el.dataset.piece] || {}
+function menuOptions() {
+  const menu = $('chapter')
+  menu.replaceChildren()
+  for (const o of api.openings) {
+    let title = lang()==='es'?'Portada e índice':'Opening & contents'
+    if (o.chapter) {
+      title = api.roman(o.number)+'. '+api.info(o.chapter).title
+      if (o.chapter.pages.length>2) title += ' · '+(o.offset/2+1)+'/'+Math.ceil(o.chapter.pages.length/2)
+    }
+    menu.add(new Option(title,o.slug))
+  }
+  menu.value = chapter()
+  $('prev').disabled = menu.selectedIndex <= 0
+  $('next').disabled = menu.selectedIndex === menu.length-1
+}
+let variantLeaf
+function variants() {
+  const options = $('variant')
+  options.replaceChildren()
+  const active = leaf()
+  variantLeaf = [active,...spread().children].find(el=>el.matches('[data-work]') || el.querySelector('.diagram,.works'))
+  if (variantLeaf?.querySelector('.diagram')) {
+    for (const b of variantLeaf.querySelectorAll('[data-stage]')) {
+      options.add(new Option(b.querySelector('[data-piece]:not(img)')?.textContent || b.textContent,b.dataset.stage))
+    }
+    options.value = variantLeaf.querySelector('[data-stage][aria-pressed=true]').dataset.stage
+  } else if (variantLeaf) {
+    const links = (variantLeaf.querySelector('.works') ? variantLeaf : spread()).querySelectorAll('.works a[href]')
+    if (links.length) {
+      for (const a of links) options.add(new Option(a.querySelector('.work-name').textContent, a.hash.slice(1)))
+      options.value = [...links].find(a=>a.hasAttribute('aria-current'))?.hash.slice(1)
+    } else if (variantLeaf.dataset.work) {
+      for (const [key,name] of api.works) options.add(new Option(name,chapter()+'/'+key))
+      options.value = chapter()+'/'+variantLeaf.dataset.work
+    }
+  }
+  options.hidden = options.length === 0
+}
 function syncPage() {
   if (!api) return
   endTyping()
   if (!rendering) selected = null
-  const menu = $('chapter')
-  menu.value = chapter()
-  $('prev').disabled = menu.selectedIndex <= 0
-  $('next').disabled = menu.selectedIndex === menu.length-1
-  const options = $('variant')
-  options.replaceChildren()
-  if (work()) {
-    for (const a of spread().querySelectorAll('.works a')) {
-      options.add(new Option(a.querySelector('.work-name').textContent, a.hash.slice(1)))
-    }
-    options.value = work()
-  } else if (chapter() === 'systems') {
-    for (const b of spread().querySelectorAll('[data-stage]')) {
-      options.add(new Option(b.querySelector('[data-piece]:not(img)')?.textContent || b.textContent,b.dataset.stage))
-    }
-    options.value = spread().querySelector('[data-stage][aria-pressed=true]').dataset.stage
-  }
-  options.hidden = options.length === 0
+  menuOptions()
   show()
 }
 function page(slug) {
@@ -284,9 +319,10 @@ $('chapter').onchange = e => page(e.target.value)
 on('prev', () => page($('chapter').options[$('chapter').selectedIndex-1].value))
 on('next', () => page($('chapter').options[$('chapter').selectedIndex+1].value))
 $('variant').onchange = e => {
-  side = 'right'
-  if (work()) api.page(e.target.value)
-  else api.stage(e.target.value)
+  const target = variantLeaf.querySelector('.diagram') ? variantLeaf : spread().querySelector('[data-work]')
+  side = target?.classList.contains('verso') ? 'left' : 'right'
+  if (e.target.value.includes('/')) api.page(e.target.value)
+  else api.stage(e.target.value,variantLeaf)
 }
 for (const key of ['left','right']) on(key, () => {
   side = key
@@ -326,9 +362,9 @@ function setReading(flag) {
 }
 on('preview', () => setReading(true))
 on('edit', () => setReading(false))
-function rebuild() {
+function rebuild(target) {
   rendering = true
-  try { api.change(draft, true) }
+  try { api.change(draft, true, target) }
   finally { rendering = false }
   show()
 }
@@ -403,10 +439,11 @@ function write(el, text) {
   if (el.closest('.mail a')) {
     const mail = el.closest('.mail')
     mail.querySelector('a').href = 'mailto:'+text
-    mail.querySelector('#copy').dataset.email = text
+    mail.querySelector('[data-email]').dataset.email = text
     $('url').value = 'mailto:'+text
   }
   patch({[lang()]:text,...(el.closest('.mail a') ? {url:''} : {})}, 'typing')
+  if (titleTwin(selected)) menuOptions()
   if (document.activeElement !== $('copy')) $('copy').value = text
   const row = $('items').querySelector('.selected span')
   if (row) row.textContent = text || 'Empty text'
@@ -430,12 +467,19 @@ on('reset', () => {
   if (selected.startsWith('add-')) {
     const {en,es,image,alt,url} = record()
     changes[selected] = {en,es,image,alt,url}
-  } else delete changes[selected]
+  } else {
+    delete changes[selected]
+    const other = titleTwin(selected)
+    if (other) {
+      const {en,es,...style} = changes[other] || {}
+      changes[other] = style
+    }
+  }
   commit(prune({...draft,changes}))
   rebuild()
 })
 function removePiece() {
-  if (!selected) return
+  if (!selected || piece()?.hasAttribute('data-automatic')) return
   const changes = {...draft.changes}
   if (selected.startsWith('add-')) delete changes[selected]
   else changes[selected] = {removed:true}
@@ -446,7 +490,7 @@ function removePiece() {
 }
 on('remove', removePiece)
 function typeAt(el, x, y, all = false) {
-  if (isPhoto(el)) return
+  if (isPhoto(el) || el.hasAttribute('data-automatic')) return
   el.setAttribute('contenteditable','plaintext-only')
   el.setAttribute('spellcheck','false')
   el.focus({preventScroll:true})
@@ -461,7 +505,7 @@ function typeAt(el, x, y, all = false) {
   sel.addRange(range)
 }
 function pointerDown(e) {
-  if (reading || e.button !== 0) return
+  if (reading || e.button !== 0 || e.target.closest('.contents-turn')) return
   const handle = e.target === guide.lastElementChild
   const moving = e.target === guide.firstElementChild
   const el = handle || moving ? piece() : e.target.closest('[data-piece]')
@@ -511,7 +555,8 @@ function pointerUp(e) {
 }
 function keys(e) {
   if (e.key === 'Escape' && reading) { e.preventDefault();setReading(false);return }
-  if (reading || $('about').open) return
+  if (reading || $('about').open || $('naming').open) return
+  if ($('organizer').open && !e.ctrlKey && !e.metaKey) return
   const cmd = e.ctrlKey || e.metaKey
   if (cmd && ['z','y','s'].includes(e.key.toLowerCase())) {
     e.preventDefault()
@@ -597,6 +642,7 @@ function attach() {
   win = frame.contentWindow
   doc = frame.contentDocument
   api = win.codexStudio
+  draft = {...draft,chapters:api.chapters}
   const style = doc.createElement('style')
   style.textContent = `#selection{position:fixed;z-index:15;border:1.5px solid #9f3420;box-shadow:0 0 0 1px #ffeabd99;pointer-events:none}
     #selection[hidden]{display:none}
@@ -625,7 +671,7 @@ function attach() {
   doc.addEventListener('pointerup',pointerUp,true)
   doc.addEventListener('pointercancel',pointerUp,true)
   doc.addEventListener('click',e => {
-    if (reading || !e.isTrusted || !e.target.closest('#spread')) return
+    if (reading || !e.isTrusted || !e.target.closest('#spread') || e.target.closest('.contents-turn')) return
     e.preventDefault()
     e.stopPropagation()
   },true)
@@ -643,7 +689,7 @@ function attach() {
     addImage(e.dataTransfer.files[0],null,{x:e.clientX,y:e.clientY})
   })
   for (const target of [document,doc]) target.addEventListener('paste',e=>{
-    if (!reading && e.clipboardData?.files[0]) { e.preventDefault();addImage(e.clipboardData.files[0]) }
+    if (!reading && !$('organizer').open && e.clipboardData?.files[0]) { e.preventDefault();addImage(e.clipboardData.files[0]) }
   })
   win.addEventListener('scroll',track,{passive:true})
   win.addEventListener('resize',track)

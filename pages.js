@@ -149,17 +149,8 @@ function projects(t, key) {
     <div class="links">${links.join('')}</div>`,
   ]
 }
-function index(t) {
-  const entries = contents(t)
-    .map(
-      ([, label, note], i) =>
-        `<a class="entry" href="#${names[i + 1]}">
-      <span class="numeral" aria-hidden="true">${romans[i]}.</span>
-      <span class="entry-copy"><span class="entry-title">${label}</span>
-      <span class="note">${note}.</span></span>
-    </a>`,
-    )
-    .join('')
+function index(t, menu) {
+  const entries = menu.entries
 
   return [
     `<div class="frontispiece">
@@ -171,11 +162,11 @@ function index(t) {
       <a href="#contents" class="to-index">${t('Contents', 'Índice')} ${arrow}</a>
     </div>
     <div class="panorama">${art('eclipse', 'sun') + art('nuremberg', 'town')}</div>`,
-    `<nav class="contents" aria-labelledby="index-title" id="contents">
+    `<nav class="contents${menu.style}" aria-labelledby="index-title" id="contents">
       <div class="incipit" lang="la" aria-hidden="true">${art('initial-d','initial')}e capitulis</div>
       <h2 id="index-title">${t('Table of Contents', 'Índice de capítulos')}</h2>
 
-      <div class="entries">${entries}</div>
+      <div class="entries">${entries}</div>${menu.pager}
     </nav>${art('concert', 'concert')}`,
   ]
 }
@@ -273,8 +264,8 @@ function contact(t) {
   ]
 }
 
-export function getPages(chapter, t, key) {
-  if (!chapter) return index(t)
+export function getPages(chapter, t, key, number, menu) {
+  if (!chapter) return index(t, menu)
   const [left, right] = [author, projects, systems, research, contact][chapter - 1](t, key)
   const label = [
     t('The Author', 'El autor'),
@@ -285,7 +276,7 @@ export function getPages(chapter, t, key) {
   ][chapter - 1]
   return [
     `<article class="text">
-       <div class="rubric" lang="la">Capitulum ${romans[chapter - 1]}.</div>
+       <div class="rubric" lang="la">Capitulum ${number}.</div>
        ${title(label)}${left}
      </article>`,
     `<article class="text" id="detail">${right}</article>${art('sprig', 'sprig')}`,

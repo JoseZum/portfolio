@@ -98,3 +98,56 @@ dialog::backdrop{background:#1c0e0999}
   #scroll{overflow:visible;flex:none}#help{padding:4px 12px;justify-content:space-between}#notice{left:50%;bottom:39dvh;width:max-content}
   #properties input,#properties textarea{font-size:16px}
 }
+
+/* Organize the manuscript away from its reading surface. */
+#organizer{width:min(800px,96vw);max-height:94dvh;padding:22px 24px 20px}
+#organizer h2,#naming h2{font-size:25px}
+#organizer .directions{margin:6px 0 20px;font-size:13px}
+#organizer button,#naming button{width:auto}
+#organizer #closeOrder,#organizer .history button,#organizer .orderTools button:last-child{padding:0;width:32px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.columns section{min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fffdf8}
+.columns .line,.orderTools{padding:5px 8px;background:#f1ebdf}
+.columns .line{border-bottom:1px solid var(--line);color:var(--accent)}
+.columns h3{margin:0 0 0 8px}
+.columns .line button,.orderTools button{padding:0 7px}
+.orderList{height:clamp(156px,38dvh,376px);overflow:auto;scrollbar-width:thin;padding:6px}
+.orderItem{position:relative;display:flex;align-items:center;gap:4px;padding:4px 6px 4px 9px;border:1px solid transparent;border-radius:5px;cursor:grab;min-height:48px}
+.orderItem:hover{background:#f5efe5}
+.orderItem.active{border-color:#d8b9a2;background:#f2e5d8;color:#782719}
+.orderItem.dragging{opacity:.4}
+.orderItem.before:before,.orderItem.after:after{content:"";position:absolute;left:3px;right:3px;background:var(--accent);height:2px;border-radius:2px}
+.orderItem.before:before{top:-2px}.orderItem.after:after{bottom:-2px}
+.orderItem.receive{outline:2px solid var(--accent);outline-offset:-2px}
+.orderItem>i{width:15px;color:#947d67;pointer-events:none}
+#organizer .selectItem{display:flex;gap:11px;min-width:0;flex:1;justify-content:flex-start;padding:0 4px;text-align:left;cursor:grab;font-size:14px;background:transparent}
+.selectItem small{color:var(--accent);font:normal 15px Georgia,serif;min-width:24px;text-align:right}
+.selectItem span{overflow:hidden;text-overflow:ellipsis}
+.orderItem .shift{min-height:28px;flex:none;color:#847463}
+#organizer .orderItem button.shift{width:23px}
+.shift svg{width:16px;height:16px;transform:rotate(90deg)}
+.orderTools{display:flex;gap:4px;border-top:1px solid var(--line)}
+.orderTools button:last-child{margin-left:auto;color:var(--accent)}
+.orderFooter{display:flex;gap:8px;align-items:center;padding-top:19px}
+#organizer #viewIndex,#organizer #viewPage,#naming .row button{padding:0 11px}
+#orderStatus{font-size:12px;color:#736452;flex:1}
+#naming{width:min(395px,94vw);padding:24px}
+#naming form{float:none}
+#naming .row{margin-top:20px}
+#naming .row button{flex:auto}
+@media(max-width:980px){#organize span{display:none}}
+@media(max-width:680px){
+  .actions #organize i{display:block}
+  #organizer{padding:12px}
+  #organizer h2{font-size:21px}
+  #organizer .directions{font-size:12px;margin-bottom:10px}
+  .columns{grid-template-columns:1fr;gap:10px}
+  .orderList{height:clamp(94px,20dvh,180px);padding:3px}
+  .orderItem{min-height:41px;padding:1px 4px}
+  .columns .line,.orderTools{padding:1px 5px}
+  .orderFooter{padding-top:10px;flex-wrap:wrap;gap:4px}
+  #orderStatus{order:1;flex-basis:100%}
+  #viewIndex{margin-left:auto}
+  #organizer #viewIndex,#organizer #viewPage{padding:0 7px}
+}
+@media(max-width:365px){.history button{width:24px}.actions{gap:2px}.actions button{padding:0 4px}}

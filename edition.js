@@ -2,7 +2,7 @@
 // Store deltas against the v3 markup, never HTML copied out of a live or editable document.
 const embedded = document.getElementById('codex-edition')
 export const composing = embedded?.hasAttribute('data-studio') === true
-let edition = embedded ? JSON.parse(embedded.textContent) : null
+export let edition = embedded ? JSON.parse(embedded.textContent) : null
 export function useEdition(next) {
   edition = next
 }
@@ -26,15 +26,6 @@ function safeLink(value) {
   return null
 }
 
-export function scopeOf(leaf) {
-  const side = leaf.classList.contains('verso') ? 'left' : 'right'
-  const name = leaf.closest('#book').dataset.chapter
-  if (side === 'right' && name === 'projects') {
-    const work = leaf.parentElement.querySelector('.works [aria-current]')?.hash.slice(1)
-    return work || 'projects/tee'
-  }
-  return name + '/' + side
-}
 
 // A move uses the width of the leaf, not screen pixels. Phone corrections are independent.
 export function positionPiece(el, change, small) {
@@ -59,22 +50,26 @@ export function positionPiece(el, change, small) {
   }
 }
 
-export function decorate(spread, stageOnly = false) {
+export function decorate(spread, stageLeaf = null) {
   if (!edition && !composing) return
   const lang = document.documentElement.lang
   const small = matchMedia('(max-width: 930px)').matches
   for (const leaf of spread.querySelectorAll(':scope > .leaf')) {
-    const scope = scopeOf(leaf)
+    if (stageLeaf && leaf !== stageLeaf) continue
+    const scope = leaf.dataset.scope
     const ink = leaf.querySelector('.ink')
     const counts = new Map()
     function add(el, kind, key) {
-      const id = key ?? scope + ':' + kind + ':' + (counts.get(kind) || 0)
+      const entry = el.closest('[data-entry]')?.dataset.entry
+      const id = key ?? scope + ':' + kind + ':' + (entry ?? (counts.get(kind) || 0))
       counts.set(kind, (counts.get(kind) || 0) + 1)
       el.dataset.piece = id
       const edit = edition?.changes[id] || {}
       if (composing && !key) el.dataset.original = el.tagName === 'IMG' ?
         el.src.split('/').pop().replace('.webp','') : el.textContent
-      if (edit.removed) {
+      const automatic = el.matches('.number,.entry .numeral,.text .rubric')
+      if (automatic) el.dataset.automatic = ''
+      if (!automatic && edit.removed) {
         if (el.parentElement.matches('a.external')) el.parentElement.style.display = 'none'
         el.style.display = 'none'
         return
@@ -88,7 +83,7 @@ export function decorate(spread, stageOnly = false) {
         if (edit.alt != null) el.alt = edit.alt
       } else {
         const str = edit[lang] ?? (key ? edit.en ?? edit.es : undefined)
-        if (str != null) {
+        if (!automatic && str != null) {
           el.textContent = str
           el.style.whiteSpace = 'pre-wrap'
         }
@@ -102,7 +97,7 @@ export function decorate(spread, stageOnly = false) {
             const address = url?.startsWith('mailto:') ? url.slice(7) : el.textContent.trim()
             if (/^[^\s@]+@[^\s@]+$/.test(address)) {
               anchor.href = 'mailto:' + address
-              anchor.parentElement.querySelector('#copy').dataset.email = address
+              anchor.parentElement.querySelector('[data-email]').dataset.email = address
             }
           }
         }
@@ -114,8 +109,8 @@ export function decorate(spread, stageOnly = false) {
     }
     // Keep complex controls and inline links intact. Only their literal labels are edited.
     for (const el of ink.querySelectorAll(copy)) {
-      if (stageOnly && !el.closest('#explanation')) continue
-      const stage = el.closest('#explanation') ?
+      if (stageLeaf && !el.closest('.explanation')) continue
+      const stage = el.closest('.explanation') ?
         'step'+(ink.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage ?? 0)+'-' : ''
       const kind = stage + (el.classList[0] || el.tagName.toLowerCase())
       if (!el.children.length) add(el, kind)
@@ -128,7 +123,7 @@ export function decorate(spread, stageOnly = false) {
         add(label, kind+'-label')
       }
     }
-    if (stageOnly) continue
+    if (stageLeaf) continue
     for (const img of ink.querySelectorAll('img')) add(img, 'art')
     for (const item of edition?.extras || []) {
       if (item.scope !== scope) continue

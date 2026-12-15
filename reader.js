@@ -1,6 +1,7 @@
-import { composing, decorate, positionPiece, useEdition } from './edition.js'
+import { fitContents, contentsLimit, originalChapters, arrange, chapterInfo, entryKey, openingHTML, localize, roman, workPrefix, projectPage } from './outline.js'
+import { edition, composing, decorate, positionPiece, useEdition } from './edition.js'
 import { asset } from './assets.js'
-import { names, romans, arrow, contents, getPages, explain, art } from './pages.js'
+import { names, arrow, getPages, explain } from './pages.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
 import { startBook } from './book3d.js'
@@ -33,24 +34,22 @@ const soundIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentCo
   <path class="loud" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
 </svg>`
 
-function spreadMarkup(chapter, key) {
-  const vine = chapter === 3 ? 'bruges' : 'troyes'
-  return getPages(chapter, t, key)
-    .map(
-      (content, side) => `
-    <section class="leaf ${side ? 'recto' : 'verso'} ${names[chapter]}" aria-label="${t('Page', 'Página')} ${chapter * 2 + 1 + side}">
-      <div class="vellum"></div>
-      <div class="ink">
-        ${side ? '' : art(vine, 'vine')}
-        ${content}
-        <span class="number" aria-hidden="true">${romans[chapter * 2 + side].toLowerCase()}</span>
-      </div>
-      <div class="grain"></div>
-    </section>`,
-    )
-    .join('')
+let chapters = edition?.chapters || originalChapters()
+let openings = arrange(chapters)
+const slugAt = i => openings[i]?.slug
+const info = ch => chapterInfo(ch,edition,lang,t)
+function decorateOpening(root) {
+  localize(root)
+  decorate(root)
+  if (root.querySelector('.contents')) {
+    fitContents(root)
+    document.fonts.ready.then(()=>fitContents(root))
+  }
 }
-
+function instruments(root) {
+  const stops = [...root.querySelectorAll('.transit')].map(el => startInstrument(t,el))
+  return () => stops.forEach(stop => stop())
+}
 function toolsMarkup(chapter) {
   return `<a class="bookmark" aria-label="${indexLabel()}" title="${indexLabel()}" href="#contents"><span>⚜</span></a>
     <div class="language" role="group" aria-label="${t('Language', 'Idioma')}">
@@ -59,25 +58,27 @@ function toolsMarkup(chapter) {
     </div>
     <button id="transcribe" aria-pressed="${book.dataset.reading === 'plain'}">${book.dataset.reading === 'plain' ? t('Manuscript', 'Manuscrito') : t('Transcription', 'Transcripción')}</button>
     <div class="controls">
-      ${chapter ? `<a class="previous" href="#${names[chapter - 1]}">${arrow} ${t('Prev', 'Anterior')}</a>` : ''}
+      ${chapter ? `<a class="previous" href="#${slugAt(chapter - 1)}">${arrow} ${t('Prev', 'Anterior')}</a>` : ''}
       <button id="sound" aria-label="${soundLabel()}" aria-pressed="${sound}">${soundIcon}<span>${soundLabel()}</span></button>
       ${chapter ? `<a class="back" href="#contents">${indexLabel()}</a>` : ''}
-      <a class="next" href="#${names[chapter + 1] || 'index'}">${chapter === 5 ? t('Return', 'Inicio') : t('Next', 'Siguiente')} ${arrow}</a>
+      <a class="next" href="#${slugAt(chapter + 1) || 'index'}">${chapter === openings.length-1 ? t('Return', 'Inicio') : t('Next', 'Siguiente')} ${arrow}</a>
     </div>`
 }
 
 function render() {
   endTurn()
   stopInstrument?.()
-  const name = current ? contents(t)[current - 1][1] : indexLabel()
+  const opening = openings[current]
+  const name = current ? info(opening.chapter).title : indexLabel()
   document.documentElement.lang = lang
   document.title = `${name} · José Fabián Zumbado Ruiz`
-  book.dataset.chapter = names[current]
-  spread.innerHTML = spreadMarkup(current, location.hash.split('/')[1])
+  book.dataset.chapter = opening.chapter?.id || 'index'
+  book.dataset.opening = opening.slug
+  spread.innerHTML = openingHTML(openings,current,location.hash.split('/')[1],t,chapters)
   tools.innerHTML = toolsMarkup(current)
-  decorate(spread)
+  decorateOpening(spread)
   announce.textContent = name
-  stopInstrument = current === 4 ? startInstrument(t) : null
+  stopInstrument = instruments(spread)
 }
 const rendered = (previous) =>
   document.dispatchEvent(new CustomEvent('codex:render', { detail: { previous, current } }))
@@ -87,19 +88,19 @@ function openHash() {
   const previous = current
   const pages = Array.from(spread.children)
   const [slug, subpage] = location.hash.slice(1).split('/')
-  current = Math.max(0, names.indexOf(slug))
+  current = Math.max(0, openings.findIndex(o => o.slug === slug))
   render()
 
-  const isWork = subpage && current === 2
+  const isWork = subpage && spread.querySelector('[data-work]')
   const isIndex = slug === 'contents'
   const target = isIndex
     ? spread.querySelector('.contents')
     : isWork
-      ? spread.querySelector('#detail')
-      : spread.querySelector('h1,h2')
+      ? isWork.querySelector('.text')
+      : spread.querySelector('h1,h2') || spread.firstElementChild
   target.tabIndex = -1
   if (previous >= 0) {
-    const focus = isWork && !single.matches ? spread.querySelector('[aria-current]') : target
+    const focus = isWork && !single.matches ? spread.querySelector('[aria-current]') || target : target
     focus.focus({ preventScroll: true })
     if (current !== previous) {
       if (sound) rustle()
@@ -114,14 +115,20 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
 // Language, layout and edition changes keep the current diagram and instrument values.
 function refresh() {
-  const selected = spread.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage
-  const controls = [...spread.querySelectorAll('input')].map((input) => input.value)
+  const state = new Map([...spread.children].map(leaf => [leaf.dataset.page, {
+    step: leaf.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage,
+    controls: [...leaf.querySelectorAll('input')].map(input => input.value),
+  }]))
   render()
-  if (selected) spread.querySelector(`[data-stage="${selected}"]`).click()
-  spread.querySelectorAll('input').forEach((el, i) => {
-    el.value = controls[i]
-    el.dispatchEvent(new Event('input'))
-  })
+  for (const leaf of spread.children) {
+    const before = state.get(leaf.dataset.page)
+    if (!before) continue
+    if (before.step) leaf.querySelector(`[data-stage="${before.step}"]`)?.click()
+    leaf.querySelectorAll('input').forEach((input,i) => {
+      input.value = before.controls[i]
+      input.dispatchEvent(new Event('input'))
+    })
+  }
   rendered(current)
 }
 if (!composing && document.getElementById('codex-edition')) single.addEventListener('change', refresh)
@@ -135,6 +142,7 @@ tools.addEventListener('click', (e) => {
     try {
       localStorage.setItem('codexTranscription', String(plain))
     } catch {}
+    fitContents(spread)
     button.setAttribute('aria-pressed', String(plain))
     button.textContent = plain ? t('Manuscript', 'Manuscrito') : t('Transcription', 'Transcripción')
     rendered(current)
@@ -161,13 +169,17 @@ try {
     book,
     spread,
     tools,
-    decorate,
-    count: names.length,
+    decorate: decorateOpening,
+    get count() { return openings.length },
     chapter: () => current,
     key: () => location.hash.split('/')[1] || '',
-    go: (chapter) => (location.hash = names[chapter]),
-    markup: (chapter) => ({ spreadHTML: spreadMarkup(chapter, ''), toolsHTML: toolsMarkup(chapter), name: names[chapter] }),
-    instrument: (root) => startInstrument(t, root)(),
+    go: (chapter) => (location.hash = slugAt(chapter)),
+    markup: (chapter) => ({
+      spreadHTML: openingHTML(openings,chapter,'',t,chapters),
+      toolsHTML: toolsMarkup(chapter),
+      name: openings[chapter].chapter?.id || 'index',
+    }),
+    instrument: instruments,
   })
 } catch (error) {
   console.error(error)
@@ -186,14 +198,14 @@ document.addEventListener('click', async (e) => {
   }
   const stage = e.target.closest('[data-stage]')
   if (stage) {
-    spread
-      .querySelectorAll('[data-stage]')
+    const leaf = stage.closest('.leaf')
+    leaf.querySelectorAll('[data-stage]')
       .forEach((el) => el.setAttribute('aria-pressed', String(el === stage)))
-    spread.querySelector('#explanation').innerHTML = explain(Number(stage.dataset.stage), t)
-    decorate(spread, true)
+    leaf.querySelector('.explanation').innerHTML = explain(Number(stage.dataset.stage), t)
+    decorate(spread, leaf)
     if (composing) document.dispatchEvent(new Event('codex:stage'))
   }
-  const copy = e.target.closest('#copy')
+  const copy = e.target.closest('[data-email]')
   if (copy) {
     try {
       await navigator.clipboard.writeText(copy.dataset.email)
@@ -207,7 +219,7 @@ document.addEventListener('click', async (e) => {
 })
 
 function move(delta) {
-  const page = names[current + delta]
+  const page = slugAt(current + delta)
   if (page) location.hash = page
 }
 window.addEventListener('keydown', (e) => {
@@ -215,7 +227,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') move(1)
   else if (e.key === 'ArrowLeft') move(-1)
   else if (e.key === 'Home') location.hash = 'index'
-  else if (e.key === 'End') location.hash = 'contact'
+  else if (e.key === 'End') location.hash = openings.at(-1).slug
   else if (e.key === 'Escape') location.hash = 'contents'
   else return
   e.preventDefault()
@@ -245,17 +257,50 @@ spread.addEventListener(
 if (composing) {
   const changed = () => document.dispatchEvent(new Event('codex:ink'))
   window.codexStudio = {
-    change(data, rebuild) {
+    get chapters() { return chapters },
+    get openings() { return openings },
+    get current() { return openings[current] },
+    info, entryKey, roman, projectPage, workPrefix, contentsLimit,
+    get works() {
+      const tpl = document.createElement('template')
+      tpl.innerHTML = getPages(2,t,'','I')[0]
+      return [...tpl.content.querySelectorAll('.works a')].map(a=>[a.getAttribute('href').split('/')[1],a.querySelector('.work-name').textContent])
+    },
+    pageTitle(p) {
+      const scope = projectPage(p) ? workPrefix(p)+'tee' : p.id
+      const saved = edition.changes[scope+':h2:0']?.[lang]
+      if (saved) return saved
+      if (p.title) return p.title
+      if (p.source === 'blank') return t('Blank page','Página en blanco')
+      const tpl = document.createElement('template')
+      tpl.innerHTML = getPages(names.indexOf(p.source),t,'','I')[p.side === 'right'?1:0]
+      return tpl.content.querySelector('h2')?.textContent || t('Page','Página')
+    },
+    change(data, rebuild, target) {
+      const structure = chapters !== data.chapters && data.chapters
       useEdition(data)
-      if (rebuild) refresh()
-      changed()
+      if (structure) {
+        const previous = slugAt(current)
+        chapters = data.chapters
+        openings = arrange(chapters)
+        const next = (target && openings.find(o=>o.pages.some(p=>p.id===target))) ||
+          openings.find(o=>o.slug===previous) || openings[Math.min(current,openings.length-1)]
+        current = openings.indexOf(next)
+        changed()
+        if (location.hash.slice(1).split('/')[0] !== next.slug) location.hash = next.slug
+        refresh()
+      } else {
+        if (rebuild) refresh()
+        else if (current===0) fitContents(spread)
+        changed()
+      }
     },
     design(flag) {
       document.documentElement.toggleAttribute('data-design', flag)
       document.dispatchEvent(new Event('codex:design'))
     },
     place(el, edit) { positionPiece(el, edit, single.matches) },
-    stage(i) { spread.querySelector(`[data-stage="${i}"]`)?.click() },
+    stage(i, leaf) { (leaf || spread).querySelector(`[data-stage="${i}"]`)?.click() },
     page(slug) {
       if (location.hash === '#' + slug) openHash()
       else location.hash = slug

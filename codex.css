@@ -478,6 +478,32 @@ h2 { font-size: 8.6cqw; }
   font: 400 3.97cqw/1.04 var(--hand);
   color: #4d3426;
 }
+.contents-turn {
+  display: flex;
+  align-items: center;
+  gap: 1.7cqw;
+  font: 400 3.5cqw/1 var(--body);
+  position: absolute;
+  bottom: 1cqw;
+  left: 6cqw;
+  color: var(--rubric);
+}
+.contents-turn a { font-size: 5cqw; padding: 1cqw; }
+@media (min-width:931px) {
+  .crowded .entry { font-size: 5.25cqw; margin-bottom: 1.2cqw; }
+  .crowded .note { font-size: 3.65cqw; }
+  .crowded .numeral { font-size: 3.65cqw; }
+  .crowded h2 { margin-bottom: 6.5cqw; }
+  .rows-7 .entry { font-size: 4.8cqw; margin-bottom: .8cqw; }
+  .rows-7 .note { font-size: 3.4cqw; }
+  .crowded + .concert { width: 35cqw; bottom: 7.6%; }
+  .contents .entry-title,.contents .note { white-space: nowrap !important; }
+  .contents .entry [data-fit] { font-size: var(--fit) !important; }
+}
+@media (max-width:930px) {
+  .contents-turn { font-size: 4.8cqw; bottom: 9cqw; }
+  .contents-turn a { font-size: 7cqw; padding: 1.5cqw; }
+}
 .concert {
   position: absolute;
   width: 45cqw;
@@ -630,10 +656,10 @@ h2 { font-size: 8.6cqw; }
     serif;
 }
 .text .rubric { margin: 0 0 1.9cqw 15cqw; }
-.verso .text h2 { margin-left: 6cqw; }
+.layout-left .text h2 { margin-left: 6cqw; }
 .systems .text .rubric { margin-left: 8cqw; }
-.systems.verso .text h2 { margin-left: 0; }
-@media (min-width: 931px) { .verso .text { left: 20.8%; } }
+.systems.layout-left .text h2 { margin-left: 0; }
+@media (min-width: 931px) { .layout-left .text { left: 20.8%; } }
 .gl .bookmark { filter: none; }
 .gl .bookmark span { opacity: 0; }
 .gl .bookmark:focus-visible { outline: 2px solid var(--blue); }
@@ -644,7 +670,7 @@ h2 { font-size: 8.6cqw; }
   line-height: 1.05;
   margin: 0 0 4.2cqw;
 }
-.projects.recto h2 {
+.projects.layout-right h2 {
   font-size: 7.7cqw;
 }
 .text p {
@@ -666,8 +692,8 @@ h2 { font-size: 8.6cqw; }
   flex-wrap: wrap;
 }
 .text a,
-.text #copy,
-.text #play {
+.text [data-email],
+.text .transit button {
   font:
     400 3.13cqw/1.25 Fell,
     serif;
@@ -688,13 +714,13 @@ h2 { font-size: 8.6cqw; }
     0.76em Georgia,
     serif;
 }
-.recto .text {
+.layout-right .text {
   inset: 11% 12% 10%;
 }
-.recto .text h2 {
+.layout-right .text h2 {
   margin-bottom: 3.2cqw;
 }
-.recto .text:not(.systems .text, .research .text) {
+.layout-right .text:not(.systems .text, .research .text) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -831,7 +857,7 @@ h2 { font-size: 8.6cqw; }
 .mail a {
   font-size: 4.6cqw;
 }
-.text #copy {
+.text [data-email] {
   color: var(--blue);
   font:
     italic 3cqw/1.6 Fell,
@@ -891,7 +917,7 @@ h2 { font-size: 8.6cqw; }
   line-height: 1.18;
 }
 
-.recto.research h2 {
+.layout-right.research h2 {
   font-size: 7.3cqw;
   margin-bottom: 2cqw;
 }
@@ -1052,7 +1078,7 @@ h2 { font-size: 8.6cqw; }
   .verso.index .number {
     display: none;
   }
-  .verso:not(.index) .vine {
+  .layout-left:not(.index) .vine {
     top: 4cqw;
     height: calc(100% - 17cqw);
     max-height: 180cqw;
@@ -1119,23 +1145,23 @@ h2 { font-size: 8.6cqw; }
   .back {
     left: 54%;
   }
-  .projects.recto h2 {
+  .projects.layout-right h2 {
     font-size: 8cqw;
   }
   .text,
-  .recto .text {
+  .layout-right .text {
     position: relative;
     inset: auto;
     padding: 19cqw 6cqw 40cqw 19cqw;
     font-size: max(4.85cqw, 17px);
     line-height: 1.26;
   }
-  .recto .text {
+  .layout-right .text {
     padding: 11cqw 8cqw 24cqw;
     min-height: 125cqw;
   }
   .text h2 { font-size: 8.15cqw; }
-  .verso .text h2 { margin-left: 2cqw; }
+  .layout-left .text h2 { margin-left: 2cqw; }
   .text .rubric { margin-left: 8cqw; }
   .text .opening::first-letter {
     font-size: 14cqw;
@@ -1149,8 +1175,8 @@ h2 { font-size: 8.6cqw; }
     font-size: max(4.1cqw, 15px);
   }
   .text a,
-  .text #copy,
-  .text #play {
+  .text [data-email],
+  .text .transit button {
     font-size: max(4.5cqw, 16px);
   }
   .works a { min-height: max(14cqw, 44px); font-size: 6.4cqw; }
@@ -1201,7 +1227,7 @@ h2 { font-size: 8.6cqw; }
   .transit .fine {
     margin-top: 3.5cqw;
   }
-  .recto.research h2 {
+  .layout-right.research h2 {
     font-size: 8.8cqw;
   }
 }

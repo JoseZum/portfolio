@@ -43,7 +43,7 @@ export function instrument(t) {
 }
 
 export function startInstrument(t, root = document) {
-  const find = (id) => root.getElementById(id)
+  const find = id => root.querySelector(`[id="${id}"],[id="${id}-second"]`)
   const radius = find('radius'),
     position = find('position'),
     play = find('play')

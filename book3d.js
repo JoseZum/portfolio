@@ -1002,14 +1002,14 @@ export function startBook(env) {
   function paintPress(chapter) {
     const job = pressing.then(async () => {
       await pressReady
-      if (!wide.matches || lost || Math.abs(chapter - env.chapter()) > 1) return null
+      if (!wide.matches || lost || chapter >= env.count || Math.abs(chapter - env.chapter()) > 1) return null
       const { spreadHTML, toolsHTML, name } = env.markup(chapter)
       const want = root.lang, edition = book.dataset.reading
       pressBook.dataset.chapter = name
       pressBook.dataset.reading = book.dataset.reading
       pressBook.innerHTML = `<div id="spread">${spreadHTML}</div><aside id="tools">${toolsHTML}</aside>`
       env.decorate(pressBook.querySelector('#spread'))
-      if (pressBook.querySelector('#radius')) env.instrument?.(press)
+      env.instrument(pressBook)()
       await settled(pressBook)
       if (!wide.matches || lost || want !== root.lang || edition !== book.dataset.reading) return null
       const W = texWidth()

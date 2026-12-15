@@ -19,6 +19,7 @@
     <button id="narrow" title="Phone layout" aria-label="Phone layout" aria-pressed="false"><i data-icon="phone"></i></button>
   </div>
   <div class="actions">
+    <button id="organize" title="Pages &amp; chapters" aria-label="Pages and chapters"><i data-icon="pages"></i><span>Pages</span></button>
     <button id="preview"><i data-icon="eye"></i>Preview</button>
     <button id="save"><i data-icon="save"></i>Save copy</button>
     <button id="export" class="primary"><i data-icon="download"></i>Export site</button>
@@ -29,14 +30,7 @@
     <div id="stage"><iframe title="Medieval portfolio" id="folio"></iframe></div>
     <div id="nav">
       <button id="prev" aria-label="Previous chapter"><i data-icon="left"></i></button>
-      <select id="chapter" aria-label="Chapter">
-        <option value="index">Opening &amp; contents</option>
-        <option value="author">I. The Author</option>
-        <option value="projects">II. Selected Works</option>
-        <option value="systems">III. Data Systems</option>
-        <option value="research">IV. Research</option>
-        <option value="contact">V. Correspondence</option>
-      </select>
+      <select id="chapter" aria-label="Chapter"></select>
       <button id="next" aria-label="Next chapter"><i data-icon="right"></i></button>
       <select id="variant" hidden aria-label="Project or step"></select>
       <div class="pair langs"><button id="en" lang="en">EN</button><button id="es" lang="es">ES</button></div>
@@ -97,9 +91,66 @@
 </main>
 <button id="edit" class="primary"><i data-icon="pen"></i>Edit</button>
 <div id="notice" role="status" hidden></div>
+<dialog id="organizer" aria-labelledby="organizerTitle">
+  <div class="line">
+    <h2 id="organizerTitle">Pages &amp; chapters</h2>
+    <button id="closeOrder" aria-label="Close organizer"><i data-icon="close"></i></button>
+  </div>
+  <p class="directions">Drag to reorder. Drop a page onto a chapter to move it there. The opening and table of contents stay first.</p>
+  <div class="columns">
+    <section>
+      <div class="line">
+        <h3>Chapters</h3>
+        <button id="newChapter"><i data-icon="plus"></i>Add chapter</button>
+      </div>
+      <div class="orderList" id="chapters" aria-label="Chapters"></div>
+      <div class="orderTools">
+        <button id="copyChapter" aria-label="Duplicate chapter"><i data-icon="duplicate"></i>Duplicate</button>
+        <button id="renameChapter" aria-label="Rename chapter"><i data-icon="pen"></i>Rename</button>
+        <button id="deleteChapter" title="Remove chapter" aria-label="Remove chapter"><i data-icon="trash"></i></button>
+      </div>
+    </section>
+    <section>
+      <div class="line">
+        <h3>Pages</h3>
+        <button id="newPage"><i data-icon="plus"></i>Add page</button>
+      </div>
+      <div class="orderList" id="pages" aria-label="Pages"></div>
+      <div class="orderTools">
+        <button id="copyPage" aria-label="Duplicate page"><i data-icon="duplicate"></i>Duplicate</button>
+        <button id="renamePage" aria-label="Rename page"><i data-icon="pen"></i>Rename</button>
+        <button id="deletePage" title="Remove page" aria-label="Remove page"><i data-icon="trash"></i></button>
+      </div>
+    </section>
+  </div>
+  <div class="orderFooter">
+    <div class="history">
+      <button id="undoOrder" title="Undo" aria-label="Undo changes"><i data-icon="undo"></i></button>
+      <button id="redoOrder" title="Redo" aria-label="Redo changes"><i data-icon="redo"></i></button>
+    </div>
+    <span id="orderStatus" role="status"></span>
+    <button id="viewIndex" class="border">Contents</button>
+    <button id="viewPage" class="primary">Open page<i data-icon="right"></i></button>
+  </div>
+</dialog>
+<dialog id="naming" aria-labelledby="namingTitle">
+  <form id="nameForm">
+    <h2 id="namingTitle"></h2>
+    <p id="deleteNotice" hidden></p>
+    <div id="fields">
+      <label><span id="nameLabel">Title</span><input id="newName" required maxlength="110" autocomplete="off"></label>
+      <label id="noteField"><span id="noteLabel"></span><textarea id="newNote" rows="3"></textarea></label>
+    </div>
+    <div class="row">
+      <button type="button" id="cancelName">Cancel</button>
+      <button id="acceptName" class="primary" type="submit">Add chapter</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="about">
   <form method="dialog"><button aria-label="Close"><i data-icon="close"></i></button></form>
   <h2>Your copy of the codex</h2>
+  <p><strong>Pages</strong> — Add, duplicate, rename and reorder chapters or pages. Each chapter starts on a left page. The contents and page numbers update automatically.</p>
   <p><strong>Editing</strong> — Click a line to type, or use the text box. Drag the round handle to move an item and the square to resize it. Use the list to select covered items or restore hidden originals.</p>
   <p><strong>Languages</strong> — Edit each translation with EN and ES. A new line uses the same wording until you translate it. Pictures and styling are shared. Adjust the phone view to override size and position for small screens.</p>
   <p><strong>Preview</strong> — Try page turns, links and interactive diagrams. Return with Edit or Escape.</p>
