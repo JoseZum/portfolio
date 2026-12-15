@@ -1,0 +1,104 @@
+{
+  "nav": {
+    "work": "Proyectos",
+    "about": "Sobre M\u00ed",
+    "skills": "Habilidades",
+    "contact": "Contacto"
+  },
+  "hero": {
+    "tag": "Ingeniero ML & MLOps",
+    "name1": "Jos\u00e9",
+    "name2": "Fabi\u00e1n",
+    "description": "Construyo sistemas de ML, pipelines de datos y servicios inteligentes \u2014 desde el entrenamiento de modelos hasta el despliegue en producci\u00f3n con pr\u00e1cticas reales de MLOps."
+  },
+  "marqueeWords": ["Machine Learning", "MLOps", "Pipelines de Datos", "Feature Engineering", "Model Serving", "ETL", "An\u00e1lisis", "Redes Neuronales"],
+  "about": {
+    "tag": "Qui\u00e9n Soy",
+    "title1": "Construyo",
+    "titleHighlight": "Sistemas",
+    "title2": "Inteligentes",
+    "p1": "Estudiante de Ingenier\u00eda en Computaci\u00f3n en el Tecnol\u00f3gico de Costa Rica, enfocado en ingenier\u00eda de machine learning, infraestructura de datos y sistemas ML en producci\u00f3n.",
+    "p2": "Mis proyectos cubren el ciclo completo de ML: recolecci\u00f3n de datos, feature engineering, entrenamiento de modelos, serving via API, despliegue containerizado e interpretabilidad orientada al negocio.",
+    "stats": {
+      "s1value": "3+",
+      "s1label": "Sistemas ML Construidos",
+      "s2value": "10+",
+      "s2label": "Herramientas ML/Datos",
+      "s3value": "E2E",
+      "s3label": "Cobertura de Pipeline"
+    }
+  },
+  "blocks": {
+    "b1title": "ML Engineering",
+    "b1desc": "Scikit-learn, regresi\u00f3n log\u00edstica, pipelines de clasificaci\u00f3n, evaluaci\u00f3n con F1, ROC-AUC y matrices de confusi\u00f3n.",
+    "b2title": "Pipelines de Datos",
+    "b2desc": "Apache Spark, orquestaci\u00f3n con Airflow, ETL desde OLTP a data warehouses, procesamiento batch automatizado.",
+    "b3title": "MLOps & Serving",
+    "b3desc": "Model serving con FastAPI, containerizaci\u00f3n Docker, gesti\u00f3n de artefactos con joblib, health checks y monitoreo.",
+    "b4title": "Analytics & BI",
+    "b4desc": "Cubos OLAP, dashboards con Apache Superset, an\u00e1lisis de grafos Neo4j, indexaci\u00f3n ElasticSearch y visualizaci\u00f3n geoespacial."
+  },
+  "projects": {
+    "tag": "Modelos Que Se Entregan",
+    "items": [
+      {
+        "id": "bank-insight",
+        "number": "01",
+        "title": "Bank Insight Engine",
+        "subtitle": "Microservicio ML \u2014 Clasificaci\u00f3n Binaria",
+        "description": "Constru\u00ed un microservicio ML con FastAPI para predicci\u00f3n de marketing bancario. Entren\u00e9 un modelo de regresi\u00f3n log\u00edstica con scikit-learn, implement\u00e9 un pipeline Template Method (validar \u2192 preprocesar \u2192 predecir \u2192 enriquecer), y a\u00f1ad\u00ed patr\u00f3n Strategy para modelos intercambiables. Incluye explicaciones basadas en coeficientes, segmentaci\u00f3n din\u00e1mica, simulaci\u00f3n what-if y enriquecimiento con patr\u00f3n Decorator. Containerizado con Docker en puerto 8001.",
+        "tags": ["scikit-learn", "FastAPI", "Regresi\u00f3n Log\u00edstica", "Docker", "Pydantic", "joblib", "pandas", "Patrones de Dise\u00f1o"],
+        "repos": [
+          { "label": "Repositorio", "url": "https://github.com/JoseZum/bank-insight-engine" }
+        ]
+      },
+      {
+        "id": "restaurants-olap",
+        "number": "02",
+        "title": "Restaurant Analytics",
+        "subtitle": "Data Warehouse & Optimizaci\u00f3n con Grafos",
+        "description": "Dise\u00f1\u00e9 un ecosistema completo de datos: ETL orquestado con Airflow desde PostgreSQL, transformaciones con Spark hacia un data warehouse Hive con 5 cubos OLAP. Constru\u00ed un grafo Neo4j con 33K nodos de OpenStreetMap para optimizaci\u00f3n de rutas de entrega. Integr\u00e9 ElasticSearch para indexaci\u00f3n de men\u00fas y Superset para dashboards BI. Gener\u00e9 30K registros sint\u00e9ticos con Faker.",
+        "tags": ["Apache Spark", "Airflow", "Hive", "Neo4j", "PostgreSQL", "ElasticSearch", "Superset", "Docker", "OSMNX", "Folium"],
+        "repos": [
+          { "label": "Repositorio", "url": "https://github.com/JoseZum/restaurants-olap" }
+        ]
+      },
+      {
+        "id": "ufc-picks-data",
+        "number": "03",
+        "title": "UFC Picks \u2014 Data Pipeline",
+        "subtitle": "Scraping Automatizado & Infraestructura de Datos",
+        "description": "Dise\u00f1\u00e9 la columna vertebral de datos de la plataforma UFC Picks: spiders automatizados con Scrapy para estad\u00edsticas de peleadores, datos de eventos y assets de medios. Constru\u00ed workflows ETL alimentando colecciones MongoDB, entrega de medios v\u00eda AWS CDN, y transformaciones de datos estructurados para an\u00e1lisis y predicciones.",
+        "tags": ["Scrapy", "MongoDB", "AWS CDN", "ETL", "Modelado de Datos", "Python", "CI/CD"],
+        "featured": true,
+        "liveDemo": "https://ufc-picks-frontend.vercel.app/",
+        "screenshot": "/software/image.png",
+        "repos": [
+          { "label": "Scraper", "url": "https://github.com/JoseZum/ufc-picks-scraper" },
+          { "label": "Backend", "url": "https://github.com/JoseZum/ufc-picks-backend" }
+        ]
+      }
+    ]
+  },
+  "blog": {
+    "tag": "Tambi\u00e9n Escribo",
+    "title1": "Art\u00edculos",
+    "titleHighlight": "T\u00e9cnicos",
+    "title2": "& Investigaci\u00f3n",
+    "description": "Escribo art\u00edculos t\u00e9cnicos cubriendo sistemas ML, ingenier\u00eda de datos y arquitecturas inteligentes para ingenieros de habla hispana.",
+    "cta": "Leer Art\u00edculos"
+  },
+  "contact": {
+    "title1": "Entrenemos",
+    "title2": "Modelos",
+    "title3": "Juntos",
+    "description": "Estoy abierto a roles de ingenier\u00eda ML, posiciones de ingenier\u00eda de datos y colaboraciones de investigaci\u00f3n. Conectemos.",
+    "email": "Enviar Correo",
+    "github": "GitHub",
+    "linkedin": "LinkedIn"
+  },
+  "footer": {
+    "name": "JF Zumbado",
+    "copy": "Datos entran. Inteligencia sale."
+  }
+}

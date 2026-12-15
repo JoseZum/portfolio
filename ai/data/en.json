@@ -1,0 +1,104 @@
+{
+  "nav": {
+    "work": "Work",
+    "about": "About",
+    "skills": "Skills",
+    "contact": "Contact"
+  },
+  "hero": {
+    "tag": "ML Engineer & MLOps",
+    "name1": "Jos\u00e9",
+    "name2": "Fabi\u00e1n",
+    "description": "I build ML systems, data pipelines, and intelligent services \u2014 from model training to production deployment with real-world MLOps practices."
+  },
+  "marqueeWords": ["Machine Learning", "MLOps", "Data Pipelines", "Feature Engineering", "Model Serving", "ETL", "Analytics", "Neural Networks"],
+  "about": {
+    "tag": "Who I Am",
+    "title1": "I Build",
+    "titleHighlight": "Intelligent",
+    "title2": "Systems",
+    "p1": "Computer Engineering student at Tecnol\u00f3gico de Costa Rica focused on machine learning engineering, data infrastructure, and production ML systems.",
+    "p2": "My projects cover the full ML lifecycle: data collection, feature engineering, model training, API serving, containerized deployment, and business-oriented interpretability.",
+    "stats": {
+      "s1value": "3+",
+      "s1label": "ML Systems Built",
+      "s2value": "10+",
+      "s2label": "ML/Data Tools",
+      "s3value": "E2E",
+      "s3label": "Pipeline Coverage"
+    }
+  },
+  "blocks": {
+    "b1title": "ML Engineering",
+    "b1desc": "Scikit-learn, logistic regression, classification pipelines, model evaluation with F1, ROC-AUC, and confusion matrices.",
+    "b2title": "Data Pipelines",
+    "b2desc": "Apache Spark, Airflow orchestration, ETL from OLTP to data warehouses, automated batch processing.",
+    "b3title": "MLOps & Serving",
+    "b3desc": "FastAPI model serving, Docker containerization, artifact management with joblib, health checks and monitoring.",
+    "b4title": "Analytics & BI",
+    "b4desc": "OLAP cubes, Apache Superset dashboards, Neo4j graph analytics, ElasticSearch indexing and geospatial visualization."
+  },
+  "projects": {
+    "tag": "Models That Ship",
+    "items": [
+      {
+        "id": "bank-insight",
+        "number": "01",
+        "title": "Bank Insight Engine",
+        "subtitle": "ML Microservice \u2014 Binary Classification",
+        "description": "Built a FastAPI ML microservice for bank marketing prediction. Trained a logistic regression model with scikit-learn, implemented a Template Method pipeline (validate \u2192 preprocess \u2192 predict \u2192 enrich), and added Strategy pattern for swappable models. Features coefficient-based explanations, dynamic segmentation, what-if simulation, and decorator-pattern result enrichment. Containerized with Docker on port 8001.",
+        "tags": ["scikit-learn", "FastAPI", "Logistic Regression", "Docker", "Pydantic", "joblib", "pandas", "Design Patterns"],
+        "repos": [
+          { "label": "Repository", "url": "https://github.com/JoseZum/bank-insight-engine" }
+        ]
+      },
+      {
+        "id": "restaurants-olap",
+        "number": "02",
+        "title": "Restaurant Analytics",
+        "subtitle": "Data Warehouse & Graph Optimization",
+        "description": "Designed a full data ecosystem: Airflow-orchestrated ETL from PostgreSQL through Spark transformations into a Hive data warehouse with 5 OLAP cubes. Built a Neo4j graph with 33K OpenStreetMap nodes for delivery route optimization. Integrated ElasticSearch for real-time menu indexing and Superset for BI dashboards. Generated 30K synthetic records with Faker.",
+        "tags": ["Apache Spark", "Airflow", "Hive", "Neo4j", "PostgreSQL", "ElasticSearch", "Superset", "Docker", "OSMNX", "Folium"],
+        "repos": [
+          { "label": "Repository", "url": "https://github.com/JoseZum/restaurants-olap" }
+        ]
+      },
+      {
+        "id": "ufc-picks-data",
+        "number": "03",
+        "title": "UFC Picks \u2014 Data Pipeline",
+        "subtitle": "Automated Scraping & Data Infrastructure",
+        "description": "Engineered the data backbone of the UFC Picks platform: automated Scrapy spiders for fighter stats, event data, and media assets. Built ETL workflows feeding MongoDB collections, AWS CDN media delivery, and structured data transformations for downstream analytics and prediction features.",
+        "tags": ["Scrapy", "MongoDB", "AWS CDN", "ETL", "Data Modeling", "Python", "CI/CD"],
+        "featured": true,
+        "liveDemo": "https://ufc-picks-frontend.vercel.app/",
+        "screenshot": "/software/image.png",
+        "repos": [
+          { "label": "Scraper", "url": "https://github.com/JoseZum/ufc-picks-scraper" },
+          { "label": "Backend", "url": "https://github.com/JoseZum/ufc-picks-backend" }
+        ]
+      }
+    ]
+  },
+  "blog": {
+    "tag": "I Also Write",
+    "title1": "Technical",
+    "titleHighlight": "Articles",
+    "title2": "& Research",
+    "description": "I write technical articles covering ML systems, data engineering, and intelligent architectures for Spanish-speaking engineers.",
+    "cta": "Read Articles"
+  },
+  "contact": {
+    "title1": "Let's",
+    "title2": "Train",
+    "title3": "Models",
+    "description": "I'm open to ML engineering roles, data engineering positions, and research collaborations. Let's connect.",
+    "email": "Email Me",
+    "github": "GitHub",
+    "linkedin": "LinkedIn"
+  },
+  "footer": {
+    "name": "JF Zumbado",
+    "copy": "Data in. Intelligence out."
+  }
+}
