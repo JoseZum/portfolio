@@ -166,7 +166,7 @@ function index(t) {
       <div class="rubric" lang="la">Ex Libris</div>
       <h1><span>José Fabián</span> <span>Zumbado Ruiz</span></h1>
 
-      <div class="profession">${t('Software Engineer', 'Ingeniero de software')}</div>
+      <div class="profession">${t('Data Engineer', 'Ingeniero de datos')}</div>
       <p>${t('From Costa Rica, I build data systems and look for signs of planets in the light of distant stars.', 'Desde Costa Rica, diseño sistemas de datos y busco señales de planetas en la luz de estrellas lejanas.')}</p>
       <a href="#contents" class="to-index">${t('Contents', 'Índice')} ${arrow}</a>
     </div>
