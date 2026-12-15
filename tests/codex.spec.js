@@ -186,9 +186,12 @@ test('Early navigation and transcription preserve the requested project', async 
   await expect(page.locator('#transcribe')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('#transcribe').click()
   await expect(page.locator('#detail h2')).toHaveCSS('font-family', /Textura/)
-  await page.evaluate(() => document.fonts.ready)
-  expect(await page.evaluate(() => ['Textura', 'Cursiva'].every(name =>
-    [...document.fonts].some(f => f.family === name && f.status === 'loaded')))).toBe(true)
+  // WebKit can resolve the prior font set's ready promise before the next layout.
+  await expect.poll(() => page.evaluate(() =>
+    [...document.fonts]
+      .filter(f => ['Textura', 'Cursiva'].includes(f.family) && f.status === 'loaded')
+      .map(f => f.family).sort()
+  )).toEqual(['Cursiva', 'Textura'])
 })
 
 test('The mesh follows a drag, springs back, then turns and survives a narrow viewport', async ({ page }, testInfo) => {
