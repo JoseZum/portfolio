@@ -1,0 +1,151 @@
+// Reader-side layout, shared by the editor, the public reader and the pre-painted turn faces.
+// Store deltas against the v3 markup, never HTML copied out of a live or editable document.
+const embedded = document.getElementById('codex-edition')
+export const composing = embedded?.hasAttribute('data-studio') === true
+let edition = embedded ? JSON.parse(embedded.textContent) : null
+export function useEdition(next) {
+  edition = next
+}
+
+const copy = [
+  'h1 span', 'h2', 'h3', 'p', '.rubric', '.profession', '.incipit', '.number',
+  '.entry-title', '.note', '.numeral', '.work-name', '.gloss', '.text a',
+  '.diagram button', 'figcaption', '.transit label',
+].join(',')
+const faces = {
+  blackletter: 'var(--display)', hand: 'var(--hand)',
+  body: 'var(--body)', roman: 'Garamond, Georgia, serif',
+}
+
+function safeLink(value) {
+  if (/^#[a-z0-9/-]+$/i.test(value)) return value
+  try {
+    const url = new URL(value)
+    if (['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol)) return url.href
+  } catch {}
+  return null
+}
+
+export function scopeOf(leaf) {
+  const side = leaf.classList.contains('verso') ? 'left' : 'right'
+  const name = leaf.closest('#book').dataset.chapter
+  if (side === 'right' && name === 'projects') {
+    const work = leaf.parentElement.querySelector('.works [aria-current]')?.hash.slice(1)
+    return work || 'projects/tee'
+  }
+  return name + '/' + side
+}
+
+// A move uses the width of the leaf, not screen pixels. Phone corrections are independent.
+export function positionPiece(el, change, small) {
+  const place = small ? change.phone ?? change : change
+  const { x = 0, y = 0, size = 1 } = place
+  const st = el.style
+  if (el.dataset.inline) {
+    st.position = x || y ? 'relative' : ''
+    st.left = x ? x+'cqw' : ''
+    st.top = y ? y+'cqw' : ''
+  } else {
+    st.translate = x || y ? `${x}cqw ${y}cqw` : ''
+  }
+  if (el.tagName === 'IMG') {
+    st.scale = size !== 1 ? String(size) : ''
+    if (change.angle) st.rotate = change.angle+'deg'
+  } else {
+    if (size !== 1 && !el.dataset.originalSize) {
+      el.dataset.originalSize = parseFloat(getComputedStyle(el).fontSize) * 100 / el.closest('.leaf').clientWidth
+    }
+    st.fontSize = size !== 1 ? Number(el.dataset.originalSize)*size+'cqw' : ''
+  }
+}
+
+export function decorate(spread, stageOnly = false) {
+  if (!edition && !composing) return
+  const lang = document.documentElement.lang
+  const small = matchMedia('(max-width: 930px)').matches
+  for (const leaf of spread.querySelectorAll(':scope > .leaf')) {
+    const scope = scopeOf(leaf)
+    const ink = leaf.querySelector('.ink')
+    const counts = new Map()
+    function add(el, kind, key) {
+      const id = key ?? scope + ':' + kind + ':' + (counts.get(kind) || 0)
+      counts.set(kind, (counts.get(kind) || 0) + 1)
+      el.dataset.piece = id
+      const edit = edition?.changes[id] || {}
+      if (composing && !key) el.dataset.original = el.tagName === 'IMG' ?
+        el.src.split('/').pop().replace('.webp','') : el.textContent
+      if (edit.removed) {
+        if (el.parentElement.matches('a.external')) el.parentElement.style.display = 'none'
+        el.style.display = 'none'
+        return
+      }
+      if (el.tagName === 'IMG') {
+        const image = edition?.images[edit.image]
+        if (image) {
+          el.src = image
+          el.style.objectFit = 'contain'
+        }
+        if (edit.alt != null) el.alt = edit.alt
+      } else {
+        const str = edit[lang] ?? (key ? edit.en ?? edit.es : undefined)
+        if (str != null) {
+          el.textContent = str
+          el.style.whiteSpace = 'pre-wrap'
+        }
+        if (faces[edit.font]) el.style.fontFamily = faces[edit.font]
+        if (edit.color) el.style.color = edit.color
+        const anchor = el.closest('a')
+        if (anchor?.classList.contains('external') || anchor?.closest('.mail')) {
+          const url = safeLink(edit.url)
+          if (url) anchor.href = url
+          if (anchor.closest('.mail')) {
+            const address = url?.startsWith('mailto:') ? url.slice(7) : el.textContent.trim()
+            if (/^[^\s@]+@[^\s@]+$/.test(address)) {
+              anchor.href = 'mailto:' + address
+              anchor.parentElement.querySelector('#copy').dataset.email = address
+            }
+          }
+        }
+      }
+      if (composing || Object.keys(edit).length) {
+        if (getComputedStyle(el).display === 'inline' && el.tagName !== 'IMG') el.dataset.inline = 'true'
+        positionPiece(el, edit, small)
+      }
+    }
+    // Keep complex controls and inline links intact. Only their literal labels are edited.
+    for (const el of ink.querySelectorAll(copy)) {
+      if (stageOnly && !el.closest('#explanation')) continue
+      const stage = el.closest('#explanation') ?
+        'step'+(ink.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage ?? 0)+'-' : ''
+      const kind = stage + (el.classList[0] || el.tagName.toLowerCase())
+      if (!el.children.length) add(el, kind)
+      else for (const node of [...el.childNodes]) {
+        if (node.nodeType !== 3 || !node.data.trim()) continue
+        const label = document.createElement('span')
+        label.dataset.fragment = ''
+        label.textContent = node.data
+        node.replaceWith(label)
+        add(label, kind+'-label')
+      }
+    }
+    if (stageOnly) continue
+    for (const img of ink.querySelectorAll('img')) add(img, 'art')
+    for (const item of edition?.extras || []) {
+      if (item.scope !== scope) continue
+      const url = item.kind === 'text' && safeLink(edition.changes[item.id]?.url)
+      const el = document.createElement(item.kind === 'image' ? 'img' : url ? 'a' : 'div')
+      el.className = 'addition'
+      if (url) {
+        el.href = url
+        el.target = '_blank'
+        el.rel = 'noopener noreferrer'
+      }
+      if (item.kind === 'image') {
+        el.alt = ''
+        el.draggable = false
+      }
+      ink.append(el)
+      add(el, item.kind, item.id)
+    }
+  }
+}

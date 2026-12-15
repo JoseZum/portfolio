@@ -532,6 +532,7 @@ export function startBook(env) {
   // Reading GL state stalls the pipeline; ask once.
   const anisoMax = aniso ? Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0
   const root = document.documentElement
+  const editing = () => root.hasAttribute('data-design')
   const { book, spread, tools } = env
   canvas.className = 'desk-gl'
   canvas.setAttribute('aria-hidden', 'true')
@@ -1007,6 +1008,7 @@ export function startBook(env) {
       pressBook.dataset.chapter = name
       pressBook.dataset.reading = book.dataset.reading
       pressBook.innerHTML = `<div id="spread">${spreadHTML}</div><aside id="tools">${toolsHTML}</aside>`
+      env.decorate(pressBook.querySelector('#spread'))
       if (pressBook.querySelector('#radius')) env.instrument?.(press)
       await settled(pressBook)
       if (!wide.matches || lost || want !== root.lang || edition !== book.dataset.reading) return null
@@ -1020,14 +1022,17 @@ export function startBook(env) {
     pressing = job.catch(() => {})
     return job
   }
+  let version = 0
   function neighbour(ch) {
-    if (ch < 0 || ch >= env.count) return null
+    if (editing() || ch < 0 || ch >= env.count) return null
     const have = cache.get(ch)
     if (have && have.lang === root.lang) return Promise.resolve(have)
     if (!pending.has(ch)) {
+      const revision = version
       pending.set(
         ch,
         paintPress(ch).then((s) => {
+          if (revision !== version) return freeSpread(s), null
           pending.delete(ch)
           if (!s) return null
           if (!wide.matches || lost || Math.abs(ch-env.chapter())>1 || s.lang !== root.lang || s.edition !== book.dataset.reading || open?.chapter === ch) return freeSpread(s), null
@@ -1040,6 +1045,7 @@ export function startBook(env) {
     return pending.get(ch)
   }
   function prefetch() {
+    if (editing()) return
     const c = env.chapter()
     // Laying out a whole opening in the press takes ~80 ms: not in the frames where a leaf lands.
     later(() => {
@@ -1135,6 +1141,7 @@ export function startBook(env) {
 
   let drag = null
   function onMove(e) {
+    if (editing()) return
     pointer.inside = true
     pointer.nx = (e.clientX / innerWidth) * 2 - 1
     pointer.ny = (e.clientY / innerHeight) * 2 - 1
@@ -1165,6 +1172,7 @@ export function startBook(env) {
     wake()
   }
   function onDown(e) {
+    if (editing()) return
     if (e.button !== 0 || turn || !VP || !open || e.target.closest?.(interactive)) return
     if (!wide.matches || lost) return
     const z = zone(ray(e.clientX, e.clientY))
@@ -1288,7 +1296,7 @@ export function startBook(env) {
       return
     }
     const from = open
-    const turning = from && !nav && !relang && previous >= 0 && previous !== current
+    const turning = !editing() && from && !nav && !relang && previous >= 0 && previous !== current
     // A neighbour pressed in advance lets the leaf start to fall the moment it is asked to.
     const ready = turning && cache.get(current)
     if (ready) {
@@ -1389,7 +1397,7 @@ export function startBook(env) {
   function startSprites() {
     clearTimeout(spriteTimer)
     if (sprite) endSprite()
-    if (motion.matches || !wide.matches || lost) return
+    if (editing() || motion.matches || !wide.matches || lost) return
     spriteTimer = setTimeout(playSprite, 4500 + Math.random() * 7000)
   }
   function playSprite() {
@@ -1728,7 +1736,7 @@ export function startBook(env) {
   window.addEventListener(
     'wheel',
     (e) => {
-      if (e.ctrlKey || !pointer.hit || !wide.matches || lost) return
+      if (editing() || e.ctrlKey || !pointer.hit || !wide.matches || lost) return
       e.preventDefault()
       view.tzoom = clamp(view.tzoom * Math.exp(e.deltaY * 0.0012), 0.36, 1)
       const k = ((1 - view.tzoom) / 0.64) * 0.9
@@ -1754,6 +1762,41 @@ export function startBook(env) {
     for (const sh of Object.values(sheets)) Object.assign(sh, { M:null, peel:0, tpeel:0 })
   })
   document.addEventListener('codex:render', onRender)
+  document.addEventListener('codex:ink', () => {
+    // One edit may affect the reverse of a cached neighbour, even after an undo.
+    ++version
+    pending.clear()
+    for (const [ch, entry] of cache) {
+      if (entry === open) continue
+      cache.delete(ch)
+      freeSpread(entry)
+    }
+    queueLive()
+  })
+  document.addEventListener('codex:design', () => {
+    if (!wide.matches || lost) return
+    if (editing()) {
+      if (turn) {
+        drag = null
+        if (!turn.auto) turn.complete = false
+        finishTurn()
+      }
+      clearTimeout(spriteTimer)
+      if (sprite) endSprite()
+      pointer.inside = false
+      pointer.hit = null
+      candle.power = candle.tpower = 0
+      view.zoom = view.tzoom = 1
+      view.focus = view.tfocus = [0, 0]
+      view.pitch = view.yaw = view.tyaw = view.tpitch = 0
+      book.style.cursor = ''
+      for (const sheet of Object.values(sheets)) sheet.peel = sheet.tpeel = 0
+    } else {
+      prefetch()
+      startSprites()
+    }
+    wake()
+  })
   resize()
   prepare({ ops: [] }).then(() => {
     const W = 1024, H = Math.round((W * L.ph) / L.pw)

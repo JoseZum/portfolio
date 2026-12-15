@@ -2,6 +2,22 @@
 
 Portafolio bilingüe en forma de códice. La primera doble página reúne la presentación y un índice de cinco capítulos. El texto es HTML seleccionable. Las láminas y el sonido se sirven desde el sitio, sin CDN ni modelos generativos.
 
+## Editar con el mouse
+
+Abrí [Medieval-Editor.html](snapshots/medieval-studio/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. El libro que ven los visitantes conserva el lector 3D de la versión 3.
+
+1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
+2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
+3. Elegí la página izquierda o derecha y usá **Add text** o **Add image**. También podés pegar una imagen o soltarla en una página. **Replace image** sustituye la ilustración elegida. Las imágenes se guardan dentro del archivo como imágenes fijas, con un máximo de 2304 píxeles por lado.
+4. Los estilos y las imágenes se comparten entre idiomas. Una línea nueva usa el texto inicial en ambos idiomas hasta que escribás la otra traducción. Usá la vista de teléfono para ajustar por separado el tamaño y la posición. Revisá ambas vistas si agregaste mucho texto.
+5. Probá los enlaces y los giros en **Preview**. **Edit** o Esc te devuelve al editor. Podés deshacer y rehacer con los botones de arriba o con Ctrl+Z y Ctrl+Mayús+Z.
+
+**Save copy** (Ctrl+S) descarga otra copia editable, con los cambios y las imágenes. Guardala para seguir después o en otro dispositivo. Si el navegador admite almacenamiento local, el editor recupera el borrador al abrir el mismo archivo en el mismo perfil. Cambiarle el nombre o borrar los datos del navegador puede dejar ese borrador inaccesible.
+
+**Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. Los capítulos, el paso de página y el funcionamiento del simulador siguen definidos en el código.
+
+Para reconstruir el editor base, ejecutá `node tools/portable.cjs --studio` desde la raíz. Genera `../Entrega/Medieval-Editor.html`. Podés especificar otra ruta al final del comando para conservar las copias existentes.
+
 ## Abrir en local
 
 Desde la raíz del repositorio, con Python 3 instalado, ejecutá el servidor estático.

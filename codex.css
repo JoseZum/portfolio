@@ -683,7 +683,7 @@ h2 { font-size: 8.6cqw; }
   color: var(--blue);
   text-decoration-color: var(--blue);
 }
-.external span {
+.external span:not([data-fragment]) {
   font:
     0.76em Georgia,
     serif;
@@ -1334,4 +1334,44 @@ h2 { font-size: 8.6cqw; }
 #book[data-reading='plain'] .gloss { font-size: 3.3cqw; }
 @media (max-width:930px) {
   #book[data-reading='plain'] :is(.gloss,.note) { font-size: max(4.6cqw,16px); }
+}
+
+/* Additional ink stays attached to its folio in desktop, press and phone layouts. */
+.addition {
+  position: absolute;
+  top: 35%;
+  left: 30%;
+  width: 40%;
+  z-index: 1;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font: 400 4.4cqw/1.18 var(--body);
+}
+img.addition { pointer-events: none; max-height: 60cqw; object-fit: contain; }
+a.addition { color: var(--rubric); text-decoration: underline; text-underline-offset: .16em; }
+[data-piece][style*="white-space"] { overflow-wrap: anywhere; }
+[data-design] #spread [data-piece] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: move;
+  -webkit-user-drag: none;
+}
+[data-design] #spread [data-piece]:hover {
+  outline: 1px dashed #953e27bb;
+  outline-offset: 2px;
+}
+[data-design] #spread [contenteditable] {
+  cursor: text;
+  caret-color: #891e0d;
+  user-select: text;
+  touch-action: auto;
+  outline: none;
+}
+[data-design] .entry, [data-design] .works a,
+[data-design] .diagram button { pointer-events: none; }
+[data-design] .leaf, [data-design] .ink { user-select: none; }
+[data-design] .leaf { overflow: visible; }
+@media (max-width: 930px) {
+  .addition { font-size: max(5.2cqw,16px); }
+  [data-design] #spread [data-piece] { touch-action: pan-y; }
 }

@@ -32,6 +32,13 @@ const golden = (c) => Math.abs(c.r - GOLD[0]) + Math.abs(c.g - GOLD[1]) + Math.a
 // Raised paint and gold, computed once per illustration from its own pixels.
 // Only the illuminated borders carry shell gold; the woodcuts were coloured with plain washes.
 const GILDED = /\/(troyes|bruges|flourish|sprig|initial-d)\.webp/
+function surface(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h)
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  return canvas
+}
 function relief(entry) {
   if (entry.relief) return entry.relief
   const gilded = GILDED.test(entry.img.src)
@@ -39,7 +46,7 @@ function relief(entry) {
   const scale = Math.min(1, 1840 / Math.max(img.naturalWidth, img.naturalHeight))
   const w = Math.max(1, Math.round(img.naturalWidth * scale))
   const h = Math.max(1, Math.round(img.naturalHeight * scale))
-  const src = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })
+  const src = surface(w, h).getContext('2d', { willReadFrequently: true })
   src.drawImage(img, 0, 0, w, h)
   const px = src.getImageData(0, 0, w, h).data
   const height = new ImageData(w, h)
@@ -60,7 +67,7 @@ function relief(entry) {
     mat.data.set([m, m, m, 255 * Math.min(1, a * 1.6)], i)
   }
   const toCanvas = (data) => {
-    const c = new OffscreenCanvas(w, h)
+    const c = surface(w, h)
     c.getContext('2d').putImageData(data, 0, 0)
     return c
   }
@@ -69,7 +76,7 @@ function relief(entry) {
 
 // A canvas silhouette of anything dark, for svgs drawn from markup.
 function silhouette(img, w, h, level) {
-  const c = new OffscreenCanvas(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)))
+  const c = surface(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)))
   const ctx = c.getContext('2d')
   ctx.drawImage(img, 0, 0, c.width, c.height)
   ctx.globalCompositeOperation = 'source-in'

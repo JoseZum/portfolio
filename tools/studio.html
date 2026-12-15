@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex Studio · Medieval</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header id="head" inert>
+  <div class="brand"><i data-icon="book"></i><span>Codex Studio</span></div>
+  <div class="history">
+    <button id="undo" aria-label="Undo" title="Undo (Ctrl Z)" disabled><i data-icon="undo"></i></button>
+    <button id="redo" aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled><i data-icon="redo"></i></button>
+  </div>
+  <span id="saved" role="status">Opening…</span>
+  <div class="pair views">
+    <button id="wide" title="Desktop layout" aria-label="Desktop layout" aria-pressed="true"><i data-icon="desktop"></i></button>
+    <button id="narrow" title="Phone layout" aria-label="Phone layout" aria-pressed="false"><i data-icon="phone"></i></button>
+  </div>
+  <div class="actions">
+    <button id="preview"><i data-icon="eye"></i>Preview</button>
+    <button id="save"><i data-icon="save"></i>Save copy</button>
+    <button id="export" class="primary"><i data-icon="download"></i>Export site</button>
+  </div>
+</header>
+<main inert>
+  <section class="workspace">
+    <div id="stage"><iframe title="Medieval portfolio" id="folio"></iframe></div>
+    <div id="nav">
+      <button id="prev" aria-label="Previous chapter"><i data-icon="left"></i></button>
+      <select id="chapter" aria-label="Chapter">
+        <option value="index">Opening &amp; contents</option>
+        <option value="author">I. The Author</option>
+        <option value="projects">II. Selected Works</option>
+        <option value="systems">III. Data Systems</option>
+        <option value="research">IV. Research</option>
+        <option value="contact">V. Correspondence</option>
+      </select>
+      <button id="next" aria-label="Next chapter"><i data-icon="right"></i></button>
+      <select id="variant" hidden aria-label="Project or step"></select>
+      <div class="pair langs"><button id="en" lang="en">EN</button><button id="es" lang="es">ES</button></div>
+    </div>
+  </section>
+  <aside>
+    <div class="insert">
+      <div class="pair sides"><button id="left">Left page</button><button id="right">Right page</button></div>
+      <div class="row">
+        <button id="addText" class="border"><i data-icon="type"></i>Add text</button>
+        <button id="addImage" class="border"><i data-icon="image"></i>Add image</button>
+      </div>
+      <input id="upload" type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif">
+    </div>
+    <div id="scroll">
+      <div id="welcome">
+        <h2>Edit the page</h2>
+        <p>Click a line to type. Drag text or pictures to move them. You can also drop a picture onto either page.</p>
+      </div>
+      <section id="properties" hidden>
+        <div class="line">
+          <h2 id="kind">Text</h2>
+          <button id="deselect" aria-label="Deselect"><i data-icon="close"></i></button>
+        </div>
+        <div id="words">
+          <label>Text <span id="language"></span><textarea id="copy" rows="3" spellcheck="false"></textarea></label>
+          <label>Lettering<select id="font"><option value="">Original lettering</option><option value="blackletter">Gothic · Textura</option><option value="hand">Cursive · Aboensis</option><option value="body">Book · Fell English</option><option value="roman">Serif · Garamond</option></select></label>
+          <div class="swatches" role="group" aria-label="Ink">
+            <span>Ink</span>
+            <button data-color="" title="Original" aria-label="Original ink"></button>
+            <button data-color="#27190f" style="--ink:#27190f" title="Black" aria-label="Black ink"></button>
+            <button data-color="#922b1d" style="--ink:#922b1d" title="Red" aria-label="Red ink"></button>
+            <button data-color="#1e4566" style="--ink:#1e4566" title="Blue" aria-label="Blue ink"></button>
+            <button data-color="#94692a" style="--ink:#94692a" title="Gold" aria-label="Gold ink"></button>
+          </div>
+          <label id="urlField" hidden>Link<input type="url" id="url" placeholder="https://…" autocomplete="off"></label>
+        </div>
+        <div id="picture">
+          <button id="replace" class="border"><i data-icon="image"></i>Replace image</button>
+          <label>Image description<input id="alt" placeholder="Leave empty for decoration"></label>
+          <label>Rotation <output id="angleOut"></output><input type="range" id="angle" min="-180" max="180" step="1"></label>
+        </div>
+        <label>Size <output id="sizeOut"></output><input id="size" type="range" min="20" max="250" step="1"></label>
+        <p id="tip"></p>
+        <button id="moveAcross" class="border" hidden></button>
+        <div class="row">
+          <button class="border" id="reset"><i data-icon="reset"></i>Reset</button>
+          <button class="border danger" id="remove"><i data-icon="trash"></i>Remove</button>
+        </div>
+      </section>
+      <div class="layers">
+        <h3>On this page</h3>
+        <div id="items"></div>
+      </div>
+    </div>
+    <div id="help"><span id="guide">Text changes apply to EN. Images appear in both languages.</span><button id="info" aria-label="Help"><i data-icon="help"></i></button></div>
+  </aside>
+</main>
+<button id="edit" class="primary"><i data-icon="pen"></i>Edit</button>
+<div id="notice" role="status" hidden></div>
+<dialog id="about">
+  <form method="dialog"><button aria-label="Close"><i data-icon="close"></i></button></form>
+  <h2>Your copy of the codex</h2>
+  <p><strong>Editing</strong> — Click a line to type, or use the text box. Drag the round handle to move an item and the square to resize it. Use the list to select covered items or restore hidden originals.</p>
+  <p><strong>Languages</strong> — Edit each translation with EN and ES. A new line uses the same wording until you translate it. Pictures and styling are shared. Adjust the phone view to override size and position for small screens.</p>
+  <p><strong>Preview</strong> — Try page turns, links and interactive diagrams. Return with Edit or Escape.</p>
+  <p><strong>Save copy</strong> — Download a new editable HTML file with your pictures and both languages. Your draft also saves in this browser when storage is available.</p>
+  <p><strong>Export site</strong> — Download the reader without the editor. Open it offline or use it as index.html on a static website. This doesn't publish or change any live site.</p>
+</dialog>
+<script type="application/json" id="project">/*PROJECT*/</script>
+<script type="application/json" id="source">/*BOOK*/</script>
+<script>/*CODE*/</script>
+</body>
+</html>

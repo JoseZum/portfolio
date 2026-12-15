@@ -1,3 +1,4 @@
+import { composing, decorate, positionPiece, useEdition } from './edition.js'
 import { asset } from './assets.js'
 import { names, romans, arrow, contents, getPages, explain, art } from './pages.js'
 import { startInstrument } from './transit.js'
@@ -74,12 +75,14 @@ function render() {
   book.dataset.chapter = names[current]
   spread.innerHTML = spreadMarkup(current, location.hash.split('/')[1])
   tools.innerHTML = toolsMarkup(current)
+  decorate(spread)
   announce.textContent = name
   stopInstrument = current === 4 ? startInstrument(t) : null
 }
 const rendered = (previous) =>
   document.dispatchEvent(new CustomEvent('codex:render', { detail: { previous, current } }))
 
+const editing = () => document.documentElement.hasAttribute('data-design')
 function openHash() {
   const previous = current
   const pages = Array.from(spread.children)
@@ -100,7 +103,7 @@ function openHash() {
     focus.focus({ preventScroll: true })
     if (current !== previous) {
       if (sound) rustle()
-      turn(spread, pages, Math.sign(current - previous))
+      if (!editing()) turn(spread, pages, Math.sign(current - previous))
     }
   }
   if (single.matches && (isWork || isIndex)) target.scrollIntoView({ block: 'start' })
@@ -108,6 +111,20 @@ function openHash() {
   rendered(previous)
 }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+
+// Language, layout and edition changes keep the current diagram and instrument values.
+function refresh() {
+  const selected = spread.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage
+  const controls = [...spread.querySelectorAll('input')].map((input) => input.value)
+  render()
+  if (selected) spread.querySelector(`[data-stage="${selected}"]`).click()
+  spread.querySelectorAll('input').forEach((el, i) => {
+    el.value = controls[i]
+    el.dispatchEvent(new Event('input'))
+  })
+  rendered(current)
+}
+if (!composing && document.getElementById('codex-edition')) single.addEventListener('change', refresh)
 
 tools.addEventListener('click', (e) => {
   const button = e.target.closest('button')
@@ -122,20 +139,12 @@ tools.addEventListener('click', (e) => {
     button.textContent = plain ? t('Manuscript', 'Manuscrito') : t('Transcription', 'Transcripción')
     rendered(current)
   } else if (button.lang) {
-    const selected = spread.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage
-    const controls = [...spread.querySelectorAll('input')].map((input) => input.value)
     lang = button.lang
     try {
       localStorage.setItem('codexLang', lang)
     } catch {}
-    render()
-    if (selected) spread.querySelector(`[data-stage="${selected}"]`).click()
-    spread.querySelectorAll('input').forEach((el, i) => {
-      el.value = controls[i]
-      el.dispatchEvent(new Event('input'))
-    })
+    refresh()
     tools.querySelector(`[lang="${lang}"]`).focus({ preventScroll: true })
-    rendered(current)
   } else if (button.id === 'sound') {
     sound = !sound
     if (sound) rustle()
@@ -152,6 +161,7 @@ try {
     book,
     spread,
     tools,
+    decorate,
     count: names.length,
     chapter: () => current,
     key: () => location.hash.split('/')[1] || '',
@@ -166,10 +176,13 @@ try {
 }
 
 document.addEventListener('click', async (e) => {
+  if (e.defaultPrevented) return
   const same = e.target.closest('a[href^="#"]')
-  if (same && same.hash === location.hash) {
+  if (same && (composing || same.hash === location.hash)) {
+    // A fragment link in an embedded document otherwise resolves against the studio's URL.
     e.preventDefault()
-    openHash()
+    if (same.hash === location.hash) openHash()
+    else location.hash = same.hash
   }
   const stage = e.target.closest('[data-stage]')
   if (stage) {
@@ -177,6 +190,8 @@ document.addEventListener('click', async (e) => {
       .querySelectorAll('[data-stage]')
       .forEach((el) => el.setAttribute('aria-pressed', String(el === stage)))
     spread.querySelector('#explanation').innerHTML = explain(Number(stage.dataset.stage), t)
+    decorate(spread, true)
+    if (composing) document.dispatchEvent(new Event('codex:stage'))
   }
   const copy = e.target.closest('#copy')
   if (copy) {
@@ -196,7 +211,7 @@ function move(delta) {
   if (page) location.hash = page
 }
 window.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input,textarea,select')) return
+  if (editing() || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input,textarea,select')) return
   if (e.key === 'ArrowRight') move(1)
   else if (e.key === 'ArrowLeft') move(-1)
   else if (e.key === 'Home') location.hash = 'index'
@@ -209,7 +224,7 @@ let touch
 spread.addEventListener(
   'touchstart',
   (e) => {
-    touch = !document.documentElement.classList.contains('gl') &&
+    touch = !editing() && !document.documentElement.classList.contains('gl') &&
       !e.target.closest('a,button,input,label') && e.touches.length === 1 ? e.touches[0] : null
   },
   { passive: true },
@@ -225,3 +240,26 @@ spread.addEventListener(
   },
   { passive: true },
 )
+
+// Only the private editing document exposes the editing bridge. Normal exports are readers.
+if (composing) {
+  const changed = () => document.dispatchEvent(new Event('codex:ink'))
+  window.codexStudio = {
+    change(data, rebuild) {
+      useEdition(data)
+      if (rebuild) refresh()
+      changed()
+    },
+    design(flag) {
+      document.documentElement.toggleAttribute('data-design', flag)
+      document.dispatchEvent(new Event('codex:design'))
+    },
+    place(el, edit) { positionPiece(el, edit, single.matches) },
+    stage(i) { spread.querySelector(`[data-stage="${i}"]`)?.click() },
+    page(slug) {
+      if (location.hash === '#' + slug) openHash()
+      else location.hash = slug
+    },
+  }
+  document.dispatchEvent(new Event('codex:ready'))
+}
