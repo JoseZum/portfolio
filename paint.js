@@ -1,7 +1,8 @@
 import { asset } from './assets.js'
-// Copies a laid-out leaf of the codex onto three canvases the renderer lights as one surface:
-// colour (ink multiplied into the skin), height (grain, letters, raised paint and gold) and
-// material (skin, ink, paint, gold). Layout always comes from the browser, never from here.
+// Copies what was put on a laid-out leaf onto three canvases the renderer lights as one surface:
+// colour (ink multiplied over white), height (letters, raised paint and gold over black) and
+// material (skin, ink, paint, gold). The skin and its grain are laid by the renderer at their
+// own resolution, so painting stays cheap. Layout always comes from the browser, never from here.
 
 const INK = 176 // heights, out of 255: the skin's grain sits around 128
 const GOLD_H = 246
@@ -21,8 +22,6 @@ function load(src) {
   }
   return images.get(src)
 }
-export const vellum = { verso: load('art/vellum-verso.webp'), recto: load('art/vellum-recto.webp') }
-const grain = load('art/grain.webp')
 
 function rgb(str) {
   const m = str.match(/[\d.]+/g) || [0, 0, 0, 0]
@@ -315,7 +314,7 @@ export function collect(leaf, extras, width) {
 
 // Decodes everything the list needs before it can be drawn synchronously.
 export async function prepare(page) {
-  const waits = [grain.ready, vellum.verso.ready, vellum.recto.ready]
+  const waits = []
   for (const op of page.ops) {
     if (op.k === 'img') {
       op.entry = load(op.src)
@@ -333,7 +332,8 @@ export async function prepare(page) {
       }
     }
   }
-  if (document.fonts) waits.push(document.fonts.ready)
+  // Reading fonts.ready forces a style pass; once every face has arrived there is nothing to wait for.
+  if (document.fonts && document.fonts.status !== 'loaded') waits.push(document.fonts.ready)
   await Promise.all(waits)
 }
 
@@ -347,7 +347,9 @@ function contain(op, img) {
 
 function baseline(ctx, op) {
   ctx.font = op.font
-  return op.top + ctx.measureText('Hg').fontBoundingBoxAscent
+  // The same op is drawn on three canvases and again for every hover; measure it once.
+  op.ascent ??= ctx.measureText('Hg').fontBoundingBoxAscent
+  return op.top + op.ascent
 }
 
 function decorPath(ctx, op) {
@@ -390,7 +392,8 @@ function drawOp(ctx, op, layer) {
         ctx.shadowOffsetY = op.shadow.y
         ctx.shadowBlur = op.shadow.blur
       }
-      ctx.fillText(op.text, op.x, op.top + ctx.measureText(op.text).fontBoundingBoxAscent)
+      op.ascent ??= ctx.measureText(op.text).fontBoundingBoxAscent
+      ctx.fillText(op.text, op.x, op.top + op.ascent)
       break
     }
     case 'underline': {
@@ -456,60 +459,30 @@ export function canvases(W, H) {
 
 const meets = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1]
 
-// Draws the skin and every op meeting rect r (canvas units) onto the three canvases.
-export function draw(page, target, side, r = [0, 0, page.W, page.H]) {
+// Draws every op meeting rect r (canvas units) onto the three canvases. Full-leaf fills with
+// blend modes cost ~50 ms a canvas to rasterise, so the renderer adds skin and grain itself.
+export function draw(page, target, r = [0, 0, page.W, page.H]) {
   const { W, H } = target
-  const skin = vellum[side].img
-  const tile = grain.img
   const a = target.albedo.getContext('2d')
   const h = target.height.getContext('2d')
   const m = target.mat.getContext('2d')
   const [x0, y0, x1, y1] = [Math.max(0, Math.floor(r[0])), Math.max(0, Math.floor(r[1])), Math.min(W, Math.ceil(r[2])), Math.min(H, Math.ceil(r[3]))]
   if (x1 <= x0 || y1 <= y0) return
-  const clip = (ctx, k = 1) => {
+  for (const [ctx, k, ground] of [[a, 1, '#fff'], [h, 1, '#000'], [m, 0.5, '#000']]) {
     ctx.save()
     ctx.setTransform(k, 0, 0, k, 0, 0)
     ctx.beginPath()
     ctx.rect(x0, y0, x1 - x0, y1 - y0)
     ctx.clip()
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = ground
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
   }
-  clip(a)
-  a.globalCompositeOperation = 'source-over'
-  a.drawImage(skin, 0, 0, W, H)
-  // The grain tile spans half the leaf, as the skin it was cut from.
-  const pattern = a.createPattern(tile, 'repeat')
-  pattern.setTransform(new DOMMatrix().scaleSelf((0.503 * W) / tile.naturalWidth))
-  a.globalCompositeOperation = 'soft-light'
-  a.globalAlpha = 0.35
-  a.fillStyle = pattern
-  a.fillRect(x0, y0, x1 - x0, y1 - y0)
-  a.globalAlpha = 1
-  clip(h)
-  h.globalCompositeOperation = 'source-over'
-  h.fillStyle = '#808080'
-  h.fillRect(x0, y0, x1 - x0, y1 - y0)
-  const grainFill = h.createPattern(tile, 'repeat')
-  grainFill.setTransform(new DOMMatrix().scaleSelf((0.503 * W) / tile.naturalWidth))
-  h.globalAlpha = 0.6
-  h.fillStyle = grainFill
-  h.fillRect(x0, y0, x1 - x0, y1 - y0)
-  h.globalAlpha = 1
-  clip(m, 0.5)
-  m.fillStyle = '#000'
-  m.fillRect(x0, y0, x1 - x0, y1 - y0)
   for (const op of page.ops) {
     if (!meets(op.b, [x0, y0, x1, y1])) continue
     drawOp(a, op, 'albedo')
     drawOp(h, op, 'height')
     drawOp(m, op, 'mat')
-  }
-  // Reintroduce the scan over ink and washes. Grain in the base colour alone disappears
-  // under opaque blackletter and the height of the leaf would be lost below a gilded area.
-  for (const [ctx, opacity] of [[a, .24], [h, .26]]) {
-    ctx.globalCompositeOperation = 'overlay'
-    ctx.globalAlpha = opacity
-    ctx.fillStyle = grainFill
-    ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
   }
   a.restore()
   h.restore()

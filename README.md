@@ -31,14 +31,14 @@ Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs 
 - La cinta roja y el enlace al índice permiten saltar de capítulo. Los enlaces se pueden guardar y el historial del navegador funciona entre capítulos y proyectos.
 - Hasta 930 píxeles de ancho, las hojas se leen una debajo de otra. Se puede deslizar horizontalmente fuera de los controles para cambiar de capítulo.
 - El sonido se activa de forma voluntaria. El idioma inicial es inglés y se recuerda la última elección si el navegador permite almacenamiento local.
-- Con movimiento reducido, la navegación es inmediata. El simulador solo se anima al pulsar Iniciar. También se puede examinar paso a paso con el control de posición.
+- En el libro 3D, Siguiente, Anterior y las flechas pasan la hoja con su caída, también con movimiento reducido (por ejemplo, con los efectos de animación de Windows apagados): el giro es la forma de cambiar de capítulo. En ese modo se quitan el paralaje de la cámara y las animaciones de las láminas. En móvil y sin WebGL, la navegación es inmediata. El simulador solo se anima al pulsar Iniciar. También se puede examinar paso a paso con el control de posición.
 
 ## Implementación y edición
 
 - [pages.js](pages.js) contiene textos en inglés y español, enlaces, capítulos y las cinco fases del diagrama. El contenido procede de los portafolios existentes, [el perfil de José](https://github.com/JoseZum) y los repositorios enlazados en cada capítulo.
 - [reader.js](reader.js) mantiene la navegación, el foco, el idioma y las interacciones.
 - [book3d.js](book3d.js) construye la mesa, el cuero, los cuadernillos, la cinta y las hojas en WebGL 2. El pliegue se calcula a partir del punto sujeto y de las dos puntas de la costura. La luz se filtra según la distancia entre las hojas.
-- [paint.js](paint.js) convierte la composición del navegador en mapas de color, relieve y material. Conserva las dos caras de la hoja. El HTML proyectado sobre el libro mantiene el foco, la selección y los controles nativos.
+- [paint.js](paint.js) convierte la composición del navegador en mapas de color, relieve y material. Conserva las dos caras de la hoja. Solo pinta la tinta, la pintura y el oro: el shader pone debajo el pergamino y su veta a resolución completa. La doble página abierta se pinta a 1,5 veces la resolución de las vecinas para leerla de cerca. El HTML proyectado sobre el libro mantiene el foco, la selección y los controles nativos.
 - [turn.js](turn.js) da movimiento a la hoja móvil y, en escritorio sin WebGL, calcula la curvatura de una hoja temporal mediante nueve franjas con perspectiva CSS. La nueva doble página queda disponible desde el inicio del giro. Las franjas son inertes y se descartan al terminar o al navegar otra vez.
 - [transit.js](transit.js) calcula el área de intersección de dos discos y la divide entre el área del disco estelar. Supone brillo uniforme, un cruce central y velocidad constante. La gráfica es una simulación didáctica. Los resultados experimentales publicados en [ExoMamba](https://github.com/JoseZum/ExoMamba) se presentan por separado.
 - [codex.css](codex.css) define la composición en pantalla grande, la adaptación a una columna y los materiales. El diseño usa unidades de contenedor CSS y funciona sin WebGL.
@@ -60,6 +60,6 @@ Las pruebas recorren la versión de escritorio en Chrome y la vista táctil en W
 
 ## Versiones y despliegue
 
-La rama local `Brutalist` guarda la edición original, incluidos los cambios locales de IA. La rama `medieval` parte de ese snapshot y sirve el nuevo códice en la raíz. Conserva las rutas anteriores en [software/](software/) y [ai/](ai/).
+La rama local `Brutalist` guarda la edición original, incluidos los cambios locales de IA. La rama `medieval` parte de ese snapshot y sirve el nuevo códice en la raíz. Las etiquetas `medieval-v1`, `medieval-v2` y `medieval-v3` marcan cada entrega, y [snapshots](snapshots) guarda su copia autónoma. Conserva las rutas anteriores en [software/](software/) y [ai/](ai/).
 
 Para desplegar en Vercel, usá la raíz de este repositorio como sitio estático, sin comando de compilación. [vercel.json](vercel.json) conserva las rutas anteriores y [.vercelignore](.vercelignore) excluye los archivos de pruebas. Para otro servidor estático, serví los archivos en la raíz del dominio con los tipos MIME de JS, CSS, WOFF2, WebP y MP3. Los enlaces a capítulos usan fragmentos de URL y no precisan reglas de reescritura.

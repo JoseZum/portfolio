@@ -4,6 +4,25 @@ import { asset } from './assets.js'
 // projected onto the page, so reading, links, focus, selection and screen readers are untouched.
 import { canvases, collect, draw, prepare } from './paint.js'
 
+const NOISE = `
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}`
+
+// Deckled fore-edge, head and tail; the fold side is sewn. The tear lies where edge < the result.
+const DECKLE = `
+float deckle(vec2 uv, vec2 size, out float edge, out float rag) {
+  edge = min((1. - uv.x) * size.x, min(uv.y, 1. - uv.y) * size.y);
+  rag = noise(vec2((uv.y + uv.x) * size.y * .07, uv.x * 3.1)) * .65 + noise(vec2((uv.y - uv.x) * size.y * .31, 1.7)) * .35;
+  vec2 corner = vec2(1. - uv.x, min(uv.y, 1. - uv.y)) * size;
+  float radius = .023 * size.x;
+  if (max(corner.x, corner.y) < radius) edge = radius - length(radius - corner);
+  return .38 + 3.6 * rag + 1.4 * noise(uv * 248.);
+}`
+
 const PAGE_VS = `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 aUV;
@@ -16,14 +35,11 @@ out vec3 vPos;
 out vec3 vN;
 out vec2 vUV;
 out float vZ;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-// Vellum never lies flat: slow cockles, different on every leaf.
-float cockle(vec2 uv) { return noise(uv * vec2(2.2, 2.7) + uSide * 7.3) + .55 * noise(uv * vec2(4.9, 6.1) + 2.1) - .78; }
+// Leaves are drawn twice, depth first: both passes must land on exactly the same depth.
+invariant gl_Position;
+${NOISE}
+// Vellum never lies flat: slow cockles, different on each side of the sewing.
+float cockle(vec2 w, float side) { return noise(w * vec2(2.2, 2.7) + side * 7.3) + .55 * noise(w * vec2(4.9, 6.1) + 2.1) - .78; }
 // A cylinder rolls the leaf over the fold line; beyond it the leaf lies turned over.
 vec3 place(vec2 uv, out float z) {
   vec2 p = uv * uSize;
@@ -43,17 +59,19 @@ vec3 place(vec2 uv, out float z) {
     }
   }
   float g = max(0., 1. - abs(p.x) / uDip.y);
-  // The gathering swells at the sewing and fans out at the fore-edge.
+  // The gathering swells at the sewing and fans out at the fore-edge. The shape belongs to the
+  // side a point lies on once folded, so a leaf that lands lies exactly on the one below it.
   float x = abs(p.x) / uSize.x, v = p.y / uSize.y;
+  float side = p.x < 0. ? -uSide : uSide;
   float bind = smoothstep(0., .1, x);
   float slack = 1. - smoothstep(.0, .28 * uSize.x, z);
   float shoulder = x * exp(-4.6 * x) * .19 - .014 * x * x;
-  float ripple = sin(18.*x + 2.5*v + uSide)*.0019 + .0012*sin(43.*x - 5.*v);
+  float ripple = sin(18.*x + 2.5*v + side)*.0019 + .0012*sin(43.*x - 5.*v);
   float y = uTop + uLift + z - uDip.x * pow(g, uDip.z) * slack
-    + slack * (uSize.y * (shoulder + bind * ripple) + cockle(uv) * uCockle * bind);
+    + slack * (uSize.y * (shoulder + bind * ripple) + cockle(vec2(x, v), side) * uCockle * bind);
   // A common sewing line keeps the two skins joined, including at the head and foot.
   p.y += uSize.y * (.0036 * cos(9.*x) + .001 * sin(37.*x)) * (v-.5) * slack;
-  p.x += bind * slack * uSize.x * .0017 * x*x*sin(16.*v + uSide);
+  p.x += (p.x < 0. ? -1. : 1.) * bind * slack * uSize.x * .0017 * x*x*sin(16.*v + side);
   return vec3(uSide * p.x, y, p.y - .5 * uSize.y);
 }
 void main() {
@@ -71,7 +89,8 @@ void main() {
 
 const LIGHT = `
 uniform vec3 uCam, uLamp, uLampCol, uCur, uCurCol, uSky, uGround;
-uniform float uCurRange, uExposure;
+uniform float uCurRange, uExposure, uLampD0;
+uniform vec2 uView;
 uniform mat4 uShadowVP, uOccVP;
 uniform highp sampler2DShadow uShadow;
 uniform highp sampler2D uBlockers;
@@ -79,12 +98,7 @@ uniform sampler2D uOcc;
 uniform vec2 uOccSpan;
 uniform float uShadowOn;
 const vec2 DISK[12] = vec2[](vec2(-.326,-.406), vec2(-.840,-.074), vec2(-.696,.457), vec2(-.203,.621), vec2(.962,-.195), vec2(.473,-.480), vec2(.519,.767), vec2(.185,-.893), vec2(.507,.064), vec2(.896,.412), vec2(-.322,-.933), vec2(-.792,-.598));
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+${NOISE}
 // How far the nearest lifted leaf hangs above P, from a top-down depth map; 0 when none does.
 float above(vec3 P) {
   if (uShadowOn < .5) return 0.;
@@ -108,9 +122,11 @@ float lampShadow(vec3 P, float gap) {
   // moved sideways out of the vertical occlusion map. The penumbra grows with separation.
   float depth = 0., count = 0.;
   for (int i = 0; i < 8; i++) {
-    float b = textureLod(uBlockers, s.xy + DISK[i]*.018, 0.).x;
+    float b = textureLod(uBlockers, s.xy + DISK[i]*.022, 0.).x;
     if (b < s.z - .002) { depth += s.z - b; count += 1.; }
   }
+  // No leaf between this point and the lamp: fully lit, and the soft filter can be skipped.
+  if (count < .5) return 1.;
   float radius = 1.5 + min(45., max(gap * .105, 835. * depth / max(count, 1.)));
   float angle = 6.283 * fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))));
   mat2 rot = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
@@ -139,7 +155,10 @@ vec3 light(vec3 P, vec3 N, vec3 alb, vec3 F0, float rough, float metal, float ao
   vec3 V = normalize(uCam - P);
   vec3 diff = alb * (1. - metal);
   vec3 c = mix(uGround, uSky, .5 + .5 * N.y) * diff * ao;
-  c += brdf(N, V, normalize(uLamp - P), diff, F0, rough) * uLampCol * sh;
+  // A lamp at reading distance, not the sun: the far corner of the spread gets less of it.
+  vec3 Ll = uLamp - P;
+  float fall = mix(1., uLampD0 * uLampD0 / dot(Ll, Ll), .6);
+  c += brdf(N, V, normalize(Ll), diff, F0, rough) * uLampCol * sh * fall;
   vec3 Lc = uCur - P;
   float dc = length(Lc);
   float att = 1. / (1. + dc * dc / (uCurRange * uCurRange));
@@ -149,8 +168,11 @@ vec3 light(vec3 P, vec3 N, vec3 alb, vec3 F0, float rough, float metal, float ao
 }
 vec3 film(vec3 c) {
   c *= uExposure;
+  // A lens darkens towards its corners, outside the book.
+  vec2 q = (gl_FragCoord.xy / uView - .5) * vec2(uView.x / uView.y, 1.);
+  c *= 1. - .36 * smoothstep(.42, 1.15, length(q));
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
-  return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+  return pow(clamp(c, 0., 1.), vec3(1. / 2.2)) + (hash(gl_FragCoord.xy) - .5) / 170.;
 }
 // Normal from a height gradient, with a cotangent frame from screen derivatives.
 vec3 bump(vec3 N, vec3 P, vec2 uv, vec2 slope) {
@@ -170,43 +192,78 @@ in vec3 vPos;
 in vec3 vN;
 in vec2 vUV;
 in float vZ;
-uniform sampler2D uColF, uHgtF, uMatF, uColB, uHgtB, uMatB;
-uniform vec2 uSize, uTexel;
+// Each face: what was put on it (ink over white, its height over black, its material) and the
+// skin it was written on. One grain runs under both, as it did on the canvas, in gamma space.
+uniform sampler2D uColF, uHgtF, uMatF, uColB, uHgtB, uMatB, uSkinF, uSkinB, uGrain;
+uniform vec2 uSize, uTexel, uGrainScale;
 uniform float uFlipF, uRelief, uShow;
 ${LIGHT}
+${DECKLE}
 out vec4 outColor;
+vec3 toGamma(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+vec3 softLight(vec3 b, float s) {
+  vec3 d = mix(((16. * b - 12.) * b + 4.) * b, sqrt(b), step(.25, b));
+  return mix(b - (1. - 2. * s) * b * (1. - b), b + (2. * s - 1.) * (d - b), step(.5, s));
+}
+vec3 overlay(vec3 b, float s) { return mix(2. * b * s, 1. - 2. * (1. - b) * (1. - s), step(.5, b)); }
+float overlay(float b, float s) { return mix(2. * b * s, 1. - 2. * (1. - b) * (1. - s), step(.5, b)); }
+float grainAt(vec2 uv, vec2 dx, vec2 dy) { return textureGrad(uGrain, uv * uGrainScale, dx * uGrainScale, dy * uGrainScale).r; }
+float heightAt(sampler2D hgt, vec2 uv, vec2 dx, vec2 dy) {
+  float grain = grainAt(uv, dx, dy);
+  float h = max(.2008 + .6 * grain, textureGrad(hgt, uv, dx, dy).r);
+  return mix(h, overlay(h, grain), .26);
+}
+// A quill skips over the hair side: ink, bole and leaf move together, in the face's own space.
+vec2 hand(vec2 uv) {
+  vec2 p = uv * uSize;
+  return vec2(.24 * sin(p.y*.09 + p.x*.028), .44 * sin(p.x*.039 + p.y*.024) + .22*sin(p.x*.131 - p.y*.059)) / uSize;
+}
+// Colour, height, its slope and material of the face in view, and the ink of the face behind it.
+// Gradients are explicit: the face changes from one pixel to the next where the leaf curls over.
+// Only the writing is read sharper than the screen asks; finer mips of the rest cost bandwidth.
+void face(sampler2D col, sampler2D hgt, sampler2D mat, sampler2D skin, sampler2D behind, vec2 uv, vec2 uvBehind,
+    vec2 dx, vec2 dy, vec2 t, out vec3 alb, out vec3 bare, out float h, out vec2 g, out float m, out vec3 other) {
+  float grain = grainAt(uv, dx, dy);
+  vec3 c = toGamma(textureGrad(skin, uv, dx, dy).rgb);
+  c = mix(c, softLight(c, grain), .35);
+  bare = toLinear(c);
+  c *= toGamma(textureGrad(col, uv, dx * .62, dy * .62).rgb);
+  alb = toLinear(mix(c, overlay(c, grain), .24));
+  m = textureGrad(mat, uv, dx, dy).r;
+  h = heightAt(hgt, uv, dx, dy);
+  g = 2. * vec2(heightAt(hgt, uv + vec2(t.x, 0), dx, dy) - h, heightAt(hgt, uv + vec2(0, t.y), dx, dy) - h);
+  other = textureGrad(behind, uvBehind, dx * 4., dy * 4.).rgb;
+}
 void main() {
-  // Deckled fore-edge, head and tail; the fold side is sewn.
-  float edge = min((1. - vUV.x) * uSize.x, min(vUV.y, 1. - vUV.y) * uSize.y);
-  float rag = noise(vec2((vUV.y + vUV.x) * uSize.y * .07, vUV.x * 3.1)) * .65 + noise(vec2((vUV.y - vUV.x) * uSize.y * .31, 1.7)) * .35;
-  vec2 corner = vec2(1.-vUV.x, min(vUV.y, 1.-vUV.y))*uSize;
-  float radius = .023 * uSize.x;
-  if (max(corner.x, corner.y) < radius) edge = radius - length(radius - corner);
-  float torn = .38 + 3.6 * rag + 1.4 * noise(vUV * 248.);
-  if (edge < torn) discard;
+  // The tear was cut in the depth pass, so only what survived it reaches this shading.
+  float edge, rag;
+  float torn = deckle(vUV, uSize, edge, rag);
   vec2 uvF = vec2(mix(vUV.x, 1. - vUV.x, uFlipF), vUV.y);
-  // A quill skips over the hair side. Displace ink, bole and leaf together in material space.
-  vec2 hand = uvF * uSize;
-  uvF += vec2(.24 * sin(hand.y*.09 + hand.x*.028),
-    .44 * sin(hand.x*.039 + hand.y*.024) + .22*sin(hand.x*.131 - hand.y*.059)) / uSize;
   vec2 uvB = vec2(1. - uvF.x, uvF.y);
+  uvF += hand(uvF);
+  uvB += hand(uvB);
   float f = dot(vN, uCam - vPos) > 0. ? 1. : 0.;
   vec2 uv = mix(uvB, uvF, f);
   vec3 N = normalize(vN) * (2. * f - 1.);
-  vec3 alb = mix(texture(uColB, uvB, -.7).rgb, texture(uColF, uvF, -.7).rgb, f);
-  float m = mix(texture(uMatB, uvB).r, texture(uMatF, uvF).r, f);
   vec2 t = max(uTexel, fwidth(uvF) * .75);
-  vec2 ox = vec2(t.x, 0), oy = vec2(0, t.y);
-  vec2 gF = vec2(texture(uHgtF, uvF + ox).r - texture(uHgtF, uvF - ox).r, texture(uHgtF, uvF + oy).r - texture(uHgtF, uvF - oy).r);
-  vec2 gB = vec2(texture(uHgtB, uvB + ox).r - texture(uHgtB, uvB - ox).r, texture(uHgtB, uvB + oy).r - texture(uHgtB, uvB - oy).r);
-  vec2 slope = mix(gB, gF, f) / (2. * t * uSize) * uRelief;
+  vec2 dxF = dFdx(uvF), dyF = dFdy(uvF), dxB = dFdx(uvB), dyB = dFdy(uvB);
+  vec3 alb, bare, other;
+  float pores, m;
+  vec2 g;
+  if (f > .5) face(uColF, uHgtF, uMatF, uSkinF, uColB, uvF, uvB, dxF, dyF, t, alb, bare, pores, g, m, other);
+  else face(uColB, uHgtB, uMatB, uSkinB, uColF, uvB, uvF, dxB, dyB, t, alb, bare, pores, g, m, other);
+  vec2 slope = g / (2. * t * uSize) * uRelief;
   float ink = smoothstep(.18, .3, m) * (1. - smoothstep(.5, .6, m));
   float paint = smoothstep(.5, .6, m) * (1. - smoothstep(.84, .94, m));
   float gold = smoothstep(.84, .97, m);
+  // The quill ran dry and was dipped again: the load of ink varies from word to word, and where
+  // it is thin the skin shows through it.
+  float load = noise(uv * vec2(46., 23.)) * .65 + noise(uv * vec2(150., 90.)) * .35;
+  alb = mix(alb, bare, ink * .15 * smoothstep(.5, .95, load));
   N = bump(N, vPos, uv, slope * (1. - ink * .56 - paint * .23 + gold * .35));
   // The skin darkens near the cut. Coloured washes and writing share its fine pores.
-  float pores = mix(texture(uHgtB, uvB, -.7).r, texture(uHgtF, uvF, -.7).r, f);
-  float damp = noise(uvF * 13.7 + 2.) * .7 + noise(uvF * 39.) * .3;
+  float damp = noise(uv * 13.7 + 2.) * .7 + noise(uv * 39.) * .3;
   float patina = 1. - smoothstep(-2., (.009+.055*damp*damp)*uSize.x, edge - torn);
   alb *= mix(vec3(1.), vec3(.49,.36,.24), patina*(.68 + rag*.42));
   alb = pow(alb, vec3(1.30,1.27,1.20)) * vec3(.886,.868,.862);
@@ -222,7 +279,6 @@ void main() {
   alb += ink * vec3(.010,.006,.003) * clamp(1.+3.5*(pores-.69),.33,1.5);
   alb *= 1. - .087 * (1. - damp);
   // The other side of the same skin shows faintly through it.
-  vec3 other = mix(texture(uColF, uvF, 2.).rgb, texture(uColB, uvB, 2.).rgb, f);
   float through = clamp((.34 - dot(other, vec3(.3, .59, .11))) * 2.6, 0., 1.) * (1. - ink - paint - gold);
   alb *= 1. - uShow * through;
   float gap = above(vPos);
@@ -238,8 +294,9 @@ void main() {
   float shade = (1.-smoothstep(.013,.041,lateral))*(1.-smoothstep(.91,1.07,along));
   ao *= 1. - .58 * shade * (1.-smoothstep(1., 16., vZ));
   float sh = lampShadow(vPos, gap) * mix(1., ao, .86);
-  vec3 F0 = mix(vec3(.011 - .007 * ink), clamp(alb * 1.35 + .1, 0., 1.), gold);
-  float rough = .88 - .07 * ink - .13 * paint - .53 * gold;
+  // Vellum has a satin sheen that rakes across its cockles; the ink sits in it, darker and duller.
+  vec3 F0 = mix(vec3(.022 - .006 * ink), clamp(alb * 1.35 + .1, 0., 1.), gold);
+  float rough = .74 + .2 * (pores - .5) - .1 * ink - .1 * paint - .39 * gold;
   vec3 c = light(vPos, N, alb, F0, rough, gold * .85, ao, sh);
   // Light from behind passes through vellum, carrying the shadow of the other side's ink.
   vec3 L = normalize(uLamp - vPos);
@@ -292,9 +349,10 @@ void main() {
     vec2 uv = vUV + vec2(.49, .53);
     alb = texture(uTex, uv).rgb;
     vec2 t = uTexel * 1.5;
-    vec2 g = vec2(lum(uv + vec2(t.x, 0)) - lum(uv - vec2(t.x, 0)), lum(uv + vec2(0, t.y)) - lum(uv - vec2(0, t.y)));
+    float l0 = dot(alb, vec3(.3, .59, .11));
+    vec2 g = 2. * vec2(lum(uv + vec2(t.x, 0)) - l0, lum(uv + vec2(0, t.y)) - l0);
     N = bump(N, vPos, uv, g * 2.8);
-    rough = .74 + .22 * lum(uv);
+    rough = .74 + .22 * l0;
     F0 = vec3(.009);
     alb *= vec3(.68,.70,.72);
     vec3 toLamp = normalize(uLamp);
@@ -307,7 +365,8 @@ void main() {
     vec2 uv = vUV;
     alb = texture(uTex, uv).rgb;
     vec2 t = uTexel * 1.2;
-    vec2 g = vec2(lum(uv + vec2(t.x, 0)) - lum(uv - vec2(t.x, 0)), lum(uv + vec2(0, t.y)) - lum(uv - vec2(0, t.y)));
+    float l0 = dot(alb, vec3(.3, .59, .11));
+    vec2 g = 2. * vec2(lum(uv + vec2(t.x, 0)) - l0, lum(uv + vec2(0, t.y)) - l0);
     N = bump(N, vPos, uv, g * 6.);
     F0 = vec3(.016);
     float top = step(.5, vN.y);
@@ -370,6 +429,19 @@ void main() {
 const DEPTH_FS = `#version 300 es
 precision highp float;
 void main() {}`
+
+// The leaves' depth, with their torn edges cut away: later shading then runs once a pixel.
+const CUT_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform vec2 uSize;
+${NOISE}
+${DECKLE}
+void main() {
+  float edge, rag;
+  float torn = deckle(vUV, uSize, edge, rag);
+  if (edge < torn) discard;
+}`
 
 // Column-major 4x4 helpers.
 const M = {
@@ -457,6 +529,8 @@ export function startBook(env) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
   if (!gl) return null
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic')
+  // Reading GL state stalls the pipeline; ask once.
+  const anisoMax = aniso ? Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0
   const root = document.documentElement
   const { book, spread, tools } = env
   canvas.className = 'desk-gl'
@@ -491,6 +565,7 @@ export function startBook(env) {
   const pageProg = program(PAGE_VS, PAGE_FS)
   const solidProg = program(SOLID_VS, SOLID_FS)
   const depthProg = program(PAGE_VS, DEPTH_FS)
+  const cutProg = program(PAGE_VS, CUT_FS)
   document.head.append(veil)
   // Keep readable HTML visible while the first opening is painted.
   canvas.hidden = true
@@ -511,24 +586,25 @@ export function startBook(env) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, anisoMax)
     return t
   }
   const levels = (w, h) => Math.floor(Math.log2(Math.max(w, h))) + 1
 
-  function imageTexture(src) {
+  function imageTexture(src, { format = 'srgb', wrap = gl.REPEAT } = {}) {
     const t = gl.createTexture()
     t.size = [1, 1]
     const img = new Image()
     img.src = asset(src)
     t.ready = img.decode().then(() => {
       gl.bindTexture(gl.TEXTURE_2D, t)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img)
+      if (format === 'gray') gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img)
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img)
       gl.generateMipmap(gl.TEXTURE_2D)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
-      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap)
+      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, anisoMax)
       t.size = [img.naturalWidth, img.naturalHeight]
       t.loaded = true
       wake()
@@ -537,6 +613,14 @@ export function startBook(env) {
   }
   const wood = imageTexture('art/wood.webp')
   const leather = imageTexture('art/leather.webp')
+  // The scanned skins of both openings and their grain, sampled at full resolution under the ink.
+  const skins = {
+    verso: imageTexture('art/vellum-verso.webp', { wrap: gl.CLAMP_TO_EDGE }),
+    recto: imageTexture('art/vellum-recto.webp', { wrap: gl.CLAMP_TO_EDGE }),
+  }
+  // One channel: it is read six times a pixel, so a quarter of the bytes matters.
+  const grain = imageTexture('art/grain.webp', { format: 'gray' })
+  const materials = () => skins.verso.loaded && skins.recto.loaded && grain.loaded
 
   function depthTarget(size, compare) {
     const t = gl.createTexture()
@@ -567,8 +651,9 @@ export function startBook(env) {
   gl.samplerParameteri(blockerSampler, gl.TEXTURE_COMPARE_MODE, gl.NONE)
   gl.bindSampler(10, blockerSampler)
 
-  // Leaf grid; its shape comes from the vertex shader.
-  const GX = 152, GY = 136
+  // Leaf grid; its shape comes from the vertex shader. Six device pixels a cell still rounds the
+  // tightest curl, while tiny triangles would shade every pixel at their edges twice over.
+  const GX = 96, GY = 84
   const pageVAO = gl.createVertexArray()
   gl.bindVertexArray(pageVAO)
   {
@@ -640,8 +725,14 @@ export function startBook(env) {
     const tile = 0.46 * W
     const u = (a) => a / tile
     const [x0, x1, y0, y1, z0, z1] = [-bx, bx, 0, L.board, -bz, bz]
+    // Only the margin of each board shows round the leaves, so only the margin is drawn.
+    const ix = L.pw * 0.97, iz = (L.ph / 2) * 0.97
+    const top = (xa, xb, za, zb) => ({ p: [[xa, y1, zb], [xb, y1, zb], [xb, y1, za], [xa, y1, za]], n: [0, 1, 0], uv: [[u(xa), u(zb)], [u(xb), u(zb)], [u(xb), u(za)], [u(xa), u(za)]] })
     mesh('board', [
-      { p: [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], n: [0, 1, 0], uv: [[u(x0), u(z1)], [u(x1), u(z1)], [u(x1), u(z0)], [u(x0), u(z0)]] },
+      top(x0, x1, iz, z1),
+      top(x0, x1, z0, -iz),
+      top(x0, -ix, -iz, iz),
+      top(ix, x1, -iz, iz),
       { p: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], n: [0, 0, 1], uv: [[u(x0), 0], [u(x1), 0], [u(x1), u(y1)], [u(x0), u(y1)]] },
       { p: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], n: [0, 0, -1], uv: [[u(x1), 0], [u(x0), 0], [u(x0), u(y1)], [u(x1), u(y1)]] },
       { p: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], n: [1, 0, 0], uv: [[u(z1), 0], [u(z0), 0], [u(z0), u(y1)], [u(z1), u(y1)]] },
@@ -682,9 +773,9 @@ export function startBook(env) {
           }
         }
       }
-      cut(0,0,1,0,74,[0,0,-1])
-      cut(0,1,1,0,74,[0,0,1])
-      cut(1,0,0,1,72,[side,0,0])
+      cut(0,0,1,0,44,[0,0,-1])
+      cut(0,1,1,0,44,[0,0,1])
+      cut(1,0,0,1,40,[side,0,0])
     }
     // The uppermost unprinted leaf catches light through the little nicks in the knife-cut.
     for (const side of [-1,1]) {
@@ -723,7 +814,7 @@ export function startBook(env) {
   const candle = { pos: null, target: null, power: 0, tpower: 0 }
   let VP, invVP, eye
   const LAMP = () => [-1.04 * L.W, 2.25 * L.ph, -0.9 * L.ph]
-  const LAMP_COL = [1.02, 0.91, 0.78]
+  const LAMP_COL = [1.08, 0.9, 0.72]
   const CANDLE_COL = [0.31, 0.215, 0.127]
 
   function camera() {
@@ -779,15 +870,16 @@ export function startBook(env) {
   }
 
   // Leaves on the GPU ------------------------------------------------------------------------
-  let scratch = null
-  function newLeafTex(W, H) {
+  // Canvases to paint on, one set per size: the press and the open spread paint at different sizes.
+  const scratches = new Map()
+  function newLeafTex(W, H, side) {
     const hw = Math.ceil(W / 2), hh = Math.ceil(H / 2)
-    return { W, H, albedo: texture(W, H, gl.SRGB8_ALPHA8, levels(W, H)), height: texture(W, H, gl.R8, levels(W, H)), mat: texture(hw, hh, gl.R8, levels(hw, hh)) }
+    return { W, H, side, albedo: texture(W, H, gl.SRGB8_ALPHA8, levels(W, H)), height: texture(W, H, gl.R8, levels(W, H)), mat: texture(hw, hh, gl.R8, levels(hw, hh)) }
   }
   function freeLeafTex(t) {
     if (t) for (const k of ['albedo', 'height', 'mat']) gl.deleteTexture(t[k])
   }
-  function upload(tex, r) {
+  function upload(tex, r, scratch) {
     const [x0, y0, x1, y1] = r
     const put = (t, x, y, w, h, format, src) => {
       gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x)
@@ -804,13 +896,20 @@ export function startBook(env) {
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0)
     gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0)
   }
-  const texWidth = () => clamp(Math.round(L.pw * Math.min(2, devicePixelRatio) * 2.65 / 64) * 64, 1408, 2048)
+  // Pressed neighbours are mostly seen as they turn. The open spread is read up close under the
+  // light, so it is painted half as fine again: 2688 texels a leaf on a 1080p screen at 125%.
+  const texWidth = (close = false) => clamp(Math.round((L.pw * Math.min(2, devicePixelRatio) * (close ? 4 : 2.65)) / 64) * 64, 1408, close ? 3072 : 2048)
   // Paints one measured leaf into a GPU texture: a new one, or part of the given one.
   function bake(page, side, tex, rect) {
-    if (!scratch || scratch.W !== page.W || scratch.H !== page.H) scratch = canvases(page.W, page.H)
-    tex ??= newLeafTex(page.W, page.H)
-    const r = draw(page, scratch, side, rect)
-    if (r) upload(tex, r)
+    const key = page.W + 'x' + page.H
+    let scratch = scratches.get(key)
+    if (!scratch) {
+      if (scratches.size > 1) scratches.delete(scratches.keys().next().value)
+      scratches.set(key, (scratch = canvases(page.W, page.H)))
+    }
+    tex ??= newLeafTex(page.W, page.H, side)
+    const r = draw(page, scratch, rect)
+    if (r) upload(tex, r, scratch)
     return tex
   }
 
@@ -864,7 +963,7 @@ export function startBook(env) {
     }
   }
   function measureLive() {
-    const W = texWidth()
+    const W = texWidth(true)
     return unveiled(() => {
       const leaves = [...spread.querySelectorAll(':scope > .leaf')]
       const controls = [...tools.querySelectorAll('.controls > *, .language button, #transcribe')]
@@ -942,8 +1041,8 @@ export function startBook(env) {
   }
   function prefetch() {
     const c = env.chapter()
-    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 120))
-    idle(() => {
+    // Laying out a whole opening in the press takes ~80 ms: not in the frames where a leaf lands.
+    later(() => {
       if (!wide.matches || lost || c !== env.chapter()) return
       const a = neighbour(c + 1)
       if (a) a.then(() => idle(() => neighbour(c - 1)))
@@ -1042,7 +1141,8 @@ export function startBook(env) {
     if (!VP || !wide.matches || lost) return
     pointer.hit = ray(e.clientX, e.clientY)
     candle.target = [pointer.hit[0], L.top + 0.15 * L.pw, pointer.hit[2]]
-    candle.tpower = motion.matches ? 0 : 1
+    // The light and the corners answer the hand directly, so they stay with reduced motion too.
+    candle.tpower = 1
     if (drag) {
       const [s, v] = local(pointer.hit, drag.sheet.side)
       drag.target = constrain([s, v], drag.sheet.C0)
@@ -1053,7 +1153,7 @@ export function startBook(env) {
       drag.last = [s, v]
       drag.t = now
     } else {
-      const z = turn || motion.matches ? null : zone(pointer.hit)
+      const z = turn ? null : zone(pointer.hit)
       for (const sh of Object.values(sheets)) {
         const near = z && z.sheet === sh && z.dc < 0.26 * L.pw
         sh.tpeel = near ? (1 - z.dc / (0.26 * L.pw)) ** 1.6 : 0
@@ -1099,13 +1199,10 @@ export function startBook(env) {
     const s = turn.sheet
     s.goal = complete ? [-L.pw, s.C0[1]] : [...s.C0]
     if (complete && s.V[0] > -L.pw * 0.5) s.V = [-L.pw * 1.1, -L.ph * 0.25]
-    if (motion.matches) {
-      s.M = [...s.goal]
-      finishTurn()
-    }
     wake()
   }
-  // Turns that come from the keyboard, links or history: the leaf falls by itself.
+  // Turns that come from the keyboard, links or history: the leaf falls by itself. A turn is the
+  // book's way of changing chapter, so it also plays with reduced motion; parallax and sprites don't.
   function autoTurn(from, to, dir) {
     const sheet = dir > 0 ? sheets.right : sheets.left
     sheet.C0 = [L.pw, 0.84 * L.ph]
@@ -1118,6 +1215,9 @@ export function startBook(env) {
     wake()
   }
   let selfNav = null
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 120))
+  // Work that can wait until a landed leaf has stopped moving and the hand has had its frames.
+  const later = (f) => setTimeout(() => idle(f, { timeout: 900 }), 350)
   function finishTurn() {
     const t = turn
     const sheet = t.sheet
@@ -1127,10 +1227,14 @@ export function startBook(env) {
     delete root.dataset.turn
     if (t.complete && t.auto) {
       settle(t.to, t.from)
-      if (dirty.size) queueLive()
-    }
-    else if (t.complete) {
-      // The leaf has landed: the reader opens there, with the textures already made.
+      // The leaf came from the press; the live page replaces it once nothing is moving.
+      if (dirty.size) later(() => queueLive())
+    } else if (t.complete) {
+      // The leaf has landed and must stay down in this very frame: the reader follows it there.
+      if (t.to) {
+        open = t.to
+        remember(t.to)
+      }
       selfNav = { spread: t.to }
       env.go(t.target)
     }
@@ -1179,7 +1283,19 @@ export function startBook(env) {
       ++layoutId
       painting = null
       settle(nav.spread, open)
-      queueLive()
+      // The pressed leaf stays in view until the live page is painted over it, when idle.
+      later(() => queueLive())
+      return
+    }
+    const from = open
+    const turning = from && !nav && !relang && previous >= 0 && previous !== current
+    // A neighbour pressed in advance lets the leaf start to fall the moment it is asked to.
+    const ready = turning && cache.get(current)
+    if (ready) {
+      ++layoutId
+      painting = null
+      autoTurn(from, ready, Math.sign(current - previous))
+      dirty.add(spread)
       return
     }
     const job = (painting = paintLive(++layoutId))
@@ -1187,24 +1303,27 @@ export function startBook(env) {
     if (!fresh) return
     if (painting !== job) return freeLeafTex(fresh.verso), freeLeafTex(fresh.recto)
     painting = null
-    const from = open
-    if (from && !nav && !relang && previous >= 0 && previous !== current && !motion.matches) autoTurn(from, fresh, Math.sign(current - previous))
-    else settle(fresh, from)
+    if (turning && open === from) autoTurn(from, fresh, Math.sign(current - previous))
+    else settle(fresh, open)
     wake()
   }
 
   // Keep the open spread's textures in step with the live page.
   const dirty = new Set()
   const lastBox = new WeakMap()
-  let liveQueued = false
+  let liveQueued = false, lastLive = 0
   function queueLive(el) {
     if (!wide.matches || lost) return
     if (el) dirty.add(el)
     else dirty.add(spread)
     if (liveQueued) return
     liveQueued = true
-    requestAnimationFrame(async () => {
+    // The instrument changes the page every frame. Reading the layout means lifting the veil and
+    // the projection, so do it at most twenty times a second and leave the frames between alone.
+    const wait = Math.max(0, 50 - (performance.now() - lastLive))
+    setTimeout(() => requestAnimationFrame(async () => {
       liveQueued = false
+      lastLive = performance.now()
       const cur = open
       if (turn?.auto) return
       if (!cur || turn || painting || cur.chapter !== env.chapter() || cur.lang !== root.lang) return dirty.clear()
@@ -1246,7 +1365,7 @@ export function startBook(env) {
         else if (regions[name]) bake(page, name, cur[name], regions[name])
       }
       wake()
-    })
+    }), wait)
   }
   new MutationObserver((records) => {
     for (const r of records) {
@@ -1344,9 +1463,11 @@ export function startBook(env) {
     gl.uniform3fv(u.uCur, candle.pos || [0, L.top + 0.2 * L.pw, 0])
     gl.uniform3fv(u.uCurCol, CANDLE_COL.map((c) => c * candle.power))
     gl.uniform1f(u.uCurRange, 0.42 * L.pw)
-    gl.uniform3fv(u.uSky, [0.22, 0.207, 0.18])
+    gl.uniform3fv(u.uSky, [0.2, 0.2, 0.195])
     gl.uniform3fv(u.uGround, [0.07, 0.05, 0.035])
     gl.uniform1f(u.uExposure, 0.87)
+    gl.uniform1f(u.uLampD0, Math.hypot(...sub(LAMP(), [0, L.top, 0])))
+    gl.uniform2f(u.uView, canvas.width, canvas.height)
     gl.uniformMatrix4fv(u.uShadowVP, false, shadowVP)
     gl.uniformMatrix4fv(u.uOccVP, false, occVP)
     gl.uniform2fv(u.uOccSpan, occSpan)
@@ -1385,6 +1506,13 @@ export function startBook(env) {
     sheetUniforms(u, sheet, fold, lift)
     bindLeaf(u, front, 0, ['uColF', 'uHgtF', 'uMatF'])
     bindLeaf(u, back || front, 3, ['uColB', 'uHgtB', 'uMatB'])
+    for (const [unit, name, t] of [[11, 'uSkinF', skins[front.side]], [12, 'uSkinB', skins[(back || front).side]], [13, 'uGrain', grain]]) {
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+      gl.uniform1i(u[name], unit)
+    }
+    // The grain tile spans half the leaf's width, as on the skin it was cut from.
+    gl.uniform2f(u.uGrainScale, 1 / 0.503, front.H / front.W / 0.503)
     gl.uniform2f(u.uTexel, 1 / front.W, 1 / front.H)
     gl.uniform1f(u.uFlipF, sheet.side > 0 ? 0 : 1)
     gl.uniform1f(u.uRelief, 1.34)
@@ -1451,7 +1579,7 @@ export function startBook(env) {
     for (const sh of Object.values(sheets)) {
       const d = sh.tpeel - sh.peel
       if (Math.abs(d) > 0.0005) {
-        sh.peel += d * ease(motion.matches ? 80 : 7)
+        sh.peel += d * ease(7)
         moving = true
       } else sh.peel = sh.tpeel
     }
@@ -1477,7 +1605,8 @@ export function startBook(env) {
         s.V[0] *= -0.25
       }
       constrain(s.M, s.C0)
-      if (Math.hypot(s.M[0] - s.goal[0], s.M[1] - s.goal[1]) < 0.6 && Math.hypot(...s.V) < 8) finishTurn()
+      // Down to a pixel and nearly still: the leaf lies on the one below, so it can be let go.
+      if (Math.hypot(s.M[0] - s.goal[0], s.M[1] - s.goal[1]) < 1.2 && Math.hypot(...s.V) < 24) finishTurn()
       moving = true
     }
     if (stepSprite(now)) moving = true
@@ -1488,15 +1617,15 @@ export function startBook(env) {
     raf = null
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
-    if (!L.W || !open || !wide.matches || lost) return
+    if (!L.W || !open || !wide.matches || lost || !materials()) return
     if (canvas.hidden) {
       root.classList.add('gl')
       canvas.hidden = false
     }
     const moving = step(dt, now)
-    // Spend samples on the stationary page. During a turn reserve the GPU for the two depth maps.
-    const budget = turn || drag ? 1900000 : 6500000
-    const scale = Math.min(2, Math.max(1.5, devicePixelRatio), Math.sqrt(budget / (innerWidth * innerHeight)))
+    // One sample per device pixel, throughout: resampling to the screen softens the ink, and a
+    // resolution that changes as a turn starts or ends shows as a jump in focus.
+    const scale = Math.min(devicePixelRatio, Math.sqrt(8300000 / (innerWidth * innerHeight)))
     const width = Math.round(innerWidth * scale), height = Math.round(innerHeight * scale)
     if (width !== canvas.width || height !== canvas.height) {
       canvas.width = width
@@ -1547,19 +1676,35 @@ export function startBook(env) {
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.clearColor(0.03, 0.018, 0.01, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(solidProg.p)
-    setLights(solidProg.u)
-    drawSolid('desk', 0, wood)
-    drawSolid('board', 1, leather)
-    drawSolid('edges', 2, null)
-    drawSolid('marker', 3, leather)
-    gl.useProgram(pageProg.p)
-    setLights(pageProg.u)
+    // Leaves first, depth alone, their edges torn. The costly shading then runs once a pixel even
+    // where a turning leaf covers another, and nothing of the desk or boards beneath is shaded.
+    const leaves = []
     for (const side of ['left', 'right']) {
       const sheet = sheets[side]
-      if (folds[side]) drawSheet(sheet, f[side].base, null, null, -0.5)
-      drawSheet(sheet, f[side].front, f[side].back, folds[side])
+      if (folds[side] && f[side].base) leaves.push([sheet, f[side].base, null, null, -0.5])
+      if (f[side].front) leaves.push([sheet, f[side].front, f[side].back, folds[side], 0])
     }
+    gl.useProgram(cutProg.p)
+    gl.colorMask(false, false, false, false)
+    gl.bindVertexArray(pageVAO)
+    for (const [sheet, , , fold, lift] of leaves) {
+      sheetUniforms(cutProg.u, sheet, fold, lift)
+      gl.drawElements(gl.TRIANGLES, GX * GY * 6, gl.UNSIGNED_SHORT, 0)
+    }
+    gl.colorMask(true, true, true, true)
+    gl.depthFunc(gl.EQUAL)
+    gl.depthMask(false)
+    gl.useProgram(pageProg.p)
+    setLights(pageProg.u)
+    for (const [sheet, front, back, fold, lift] of leaves) drawSheet(sheet, front, back, fold, lift)
+    gl.depthFunc(gl.LESS)
+    gl.depthMask(true)
+    gl.useProgram(solidProg.p)
+    setLights(solidProg.u)
+    drawSolid('marker', 3, leather)
+    drawSolid('edges', 2, null)
+    drawSolid('board', 1, leather)
+    drawSolid('desk', 0, wood)
   }
 
   // Wiring -----------------------------------------------------------------------------------

@@ -194,6 +194,17 @@ test('Early navigation and transcription preserve the requested project', async 
   )).toEqual(['Cursiva', 'Textura'])
 })
 
+test('Next turns the leaf at once, even when the system asks for reduced motion', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'The mobile reader uses flowing pages')
+  // The project runs with reducedMotion: 'reduce', as Windows does when its animations are off.
+  await page.goto('/')
+  await page.waitForFunction(() => window.__codex?.open && document.documentElement.classList.contains('gl'))
+  await page.locator('#tools .next').click()
+  await expect(page.locator('html[data-turn="forward"]')).toHaveCount(1, { timeout: 1000 })
+  await leaf(page, 'author')
+  await page.waitForFunction(() => window.__codex.open?.chapter === 1 && !window.__codex.turn)
+})
+
 test('The mesh follows a drag, springs back, then turns and survives a narrow viewport', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'phone', 'The mobile reader uses flowing pages')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
