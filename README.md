@@ -1,36 +1,58 @@
-# Portfolio - José Fabián Zumbado Ruiz
+# Medieval · José Fabián Zumbado Ruiz
 
-Software Engineer portfolio showcasing production-ready systems, data pipelines, and full-stack platforms.
+Portafolio bilingüe en forma de códice. La primera doble página reúne la presentación y un índice de cinco capítulos. El texto es HTML seleccionable. Las láminas y el sonido se sirven desde el sitio, sin CDN ni modelos generativos.
 
-![Portfolio Preview](image2.png)
+## Abrir en local
 
-## Features
+Desde la raíz del repositorio, con Python 3 instalado, ejecutá el servidor estático.
 
-- **Bold Maximalist Design** - Vibrant colors and memorable visual identity
-- **Bilingual Support** - English and Spanish (i18n)
-- **Fully Responsive** - Mobile-first design
-- **Modern Animations** - Smooth scrolling, marquees, and reveals
-- **Tech Stack Showcase** - Interactive technology carousel
-- **Production Ready** - Optimized for performance and SEO
+```powershell
+python -m http.server 5174 --bind 127.0.0.1
+```
 
-## Tech Stack
+Abrí [el códice](http://127.0.0.1:5174/). Los módulos de JavaScript requieren HTTP. La lectura de archivos con `file://` puede bloquearlos. El sitio funciona sin compilación y sin instalar Node. Si el módulo principal no carga, queda una versión básica con acceso a los perfiles y al correo.
 
-- **Frontend**: Vanilla JavaScript, HTML5, CSS3
-- **Fonts**: Bebas Neue, Work Sans (Google Fonts)
-- **Icons**: DevIcons CDN
-- **Hosting**: Vercel
-- **Version Control**: Git
+## Recorrerlo
 
-## License
+| Destino | Enlace |
+| --- | --- |
+| Portada abierta e índice | [Inicio](http://127.0.0.1:5174/#index) |
+| Presentación y artículos | [El autor](http://127.0.0.1:5174/#author) |
+| TEE, UFC Picks, Album Bot, Bank Insight Engine y MorphoChain | [Proyectos](http://127.0.0.1:5174/#projects) · [Abrir Album Bot](http://127.0.0.1:5174/#projects/album) |
+| Recorrido por CSV, Airflow, Spark, Hive y Superset | [Sistemas](http://127.0.0.1:5174/#systems) |
+| ExoMamba y simulador de tránsito | [Investigación](http://127.0.0.1:5174/#research) |
+| Correo, perfiles y procedencia de los materiales | [Correspondencia](http://127.0.0.1:5174/#contact) |
 
-© 2024 José Fabián Zumbado Ruiz. All rights reserved.
+- Las flechas izquierda y derecha cambian de capítulo. Inicio vuelve al principio, Fin lleva al contacto y Escape abre el índice. Los controles del simulador conservan las teclas propias de un deslizador.
+- La cinta roja y el enlace al índice permiten saltar de capítulo. Los enlaces se pueden guardar y el historial del navegador funciona entre capítulos y proyectos.
+- Hasta 930 píxeles de ancho, las hojas se leen una debajo de otra. Se puede deslizar horizontalmente fuera de los controles para cambiar de capítulo.
+- El sonido se activa de forma voluntaria. El idioma inicial es inglés y se recuerda la última elección si el navegador permite almacenamiento local.
+- Con movimiento reducido, la navegación es inmediata. El simulador solo se anima al pulsar Iniciar. También se puede examinar paso a paso con el control de posición.
 
-## Contact
+## Implementación y edición
 
-- **Email**: josezumbru@gmail.com
-- **GitHub**: [@JoseZum](https://github.com/JoseZum)
-- **LinkedIn**: [José Fabián Zumbado Ruiz](https://linkedin.com/in/jos%C3%A9-fabi%C3%A1n-zumbado-ruiz-4ba737368)
+- [pages.js](pages.js) contiene textos en inglés y español, enlaces, capítulos y las cinco fases del diagrama. El contenido procede de los portafolios existentes, [el perfil de José](https://github.com/JoseZum) y los repositorios enlazados en cada capítulo.
+- [reader.js](reader.js) mantiene la navegación, el foco, el idioma y las interacciones.
+- [turn.js](turn.js) calcula la curvatura de una hoja temporal mediante nueve franjas con perspectiva CSS. La nueva doble página queda disponible desde el inicio del giro. Las franjas son inertes y se descartan al terminar o al navegar otra vez.
+- [transit.js](transit.js) calcula el área de intersección de dos discos y la divide entre el área del disco estelar. Supone brillo uniforme, un cruce central y velocidad constante. La gráfica es una simulación didáctica. Los resultados experimentales publicados en [ExoMamba](https://github.com/JoseZum/ExoMamba) se presentan por separado.
+- [codex.css](codex.css) define la composición en pantalla grande, la adaptación a una columna y los materiales. El diseño usa unidades de contenedor CSS y funciona sin WebGL.
+- [sources.html](sources.html) es el manifiesto de imágenes, tipografías y audio. Incluye autores, enlaces a las reproducciones, licencias y cambios realizados. Conservá los créditos de Wellcome Library, London, el enlace CC BY 4.0 y los avisos de licencia de las fuentes al redistribuir.
 
----
+## Pruebas
 
-**Built by José Fabián Zumbado**
+Las dependencias de desarrollo quedan en [tests](tests). Se necesita Node 22, Python 3 y Google Chrome instalado. El siguiente procedimiento instala el motor WebKit de Playwright e inicia el servidor de prueba si está libre el puerto 5174.
+
+```powershell
+cd tests
+npm ci
+npx playwright install webkit
+npm test
+```
+
+Las pruebas recorren la versión de escritorio en Chrome y la vista táctil en WebKit. Cubren tamaños de 320 a 1920 píxeles, dos idiomas, enlaces internos, historial, teclado, giros interrumpidos, recursos locales, simulación y controles de accesibilidad con axe. Las dimensiones y los gestos móviles son emulados.
+
+## Versiones y despliegue
+
+La rama local `Brutalist` guarda la edición original, incluidos los cambios locales de IA. La rama `medieval` parte de ese snapshot y sirve el nuevo códice en la raíz. Conserva las rutas anteriores en [software/](software/) y [ai/](ai/).
+
+Para desplegar en Vercel, usá la raíz de este repositorio como sitio estático, sin comando de compilación. [vercel.json](vercel.json) conserva las rutas anteriores y [.vercelignore](.vercelignore) excluye los archivos de pruebas. Para otro servidor estático, serví los archivos en la raíz del dominio con los tipos MIME de JS, CSS, WOFF2, WebP y MP3. Los enlaces a capítulos usan fragmentos de URL y no precisan reglas de reescritura.

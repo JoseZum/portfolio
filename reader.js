@@ -1,0 +1,183 @@
+import { names, romans, arrow, contents, getPages, explain, art } from './pages.js'
+import { startInstrument } from './transit.js'
+import { endTurn, single, turn } from './turn.js'
+
+const book = document.querySelector('#book')
+const spread = document.querySelector('#spread')
+const tools = document.querySelector('#tools')
+const announce = document.querySelector('#announcement')
+let lang = 'en'
+try {
+  lang = localStorage.getItem('codexLang') === 'es' ? 'es' : 'en'
+} catch {}
+const t = (en, es) => (lang === 'es' ? es : en)
+let current = -1
+let stopInstrument
+const audio = new Audio('art/page-turn.mp3')
+audio.volume = 0.35
+function rustle() {
+  audio.currentTime = 0
+  audio.play().catch(() => {})
+}
+const indexLabel = () => t('Contents', 'Índice')
+const soundLabel = () => t('Sound', 'Sonido')
+let sound = false
+const soundIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 4 5.7 9H2.5v6h3.2l5.3 5Z"/>
+  <path class="muted" d="m16 10 5 5m0-5-5 5"/>
+  <path class="loud" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+</svg>`
+
+function render() {
+  endTurn()
+  stopInstrument?.()
+  const pages = getPages(current, t, location.hash.split('/')[1])
+  const vine = current === 2 || current === 3 ? 'bruges' : 'troyes'
+  const name = current ? contents(t)[current - 1][1] : indexLabel()
+  document.documentElement.lang = lang
+  document.title = `${name} · José Fabián Zumbado Ruiz`
+  book.dataset.chapter = names[current]
+  spread.innerHTML = pages
+    .map(
+      (content, side) => `
+    <section class="leaf ${side ? 'recto' : 'verso'} ${names[current]}" aria-label="${t('Page', 'Página')} ${current * 2 + 1 + side}">
+      <div class="vellum"></div>
+      <div class="ink">
+        ${side ? '' : art(vine, 'vine')}
+        ${content}
+        <span class="number" aria-hidden="true">${romans[current * 2 + side].toLowerCase()}</span>
+      </div>
+    </section>`,
+    )
+    .join('')
+
+  tools.innerHTML = `<a class="bookmark" aria-label="${indexLabel()}" title="${indexLabel()}" href="#contents"><span>⚜</span></a>
+    <div class="language" role="group" aria-label="${t('Language', 'Idioma')}">
+       <button lang="en" aria-label="EN · English" aria-pressed="${lang === 'en'}">EN</button>
+       <button lang="es" aria-label="ES · Español" aria-pressed="${lang === 'es'}">ES</button>
+    </div>
+    <div class="controls">
+      ${current ? `<a class="previous" href="#${names[current - 1]}">${arrow} ${t('Prev', 'Anterior')}</a>` : ''}
+      <button id="sound" aria-label="${soundLabel()}" aria-pressed="${sound}">${soundIcon}<span>${soundLabel()}</span></button>
+      ${current ? `<a class="back" href="#contents">${indexLabel()}</a>` : ''}
+      <a class="next" href="#${names[current + 1] || 'index'}">${current === 5 ? t('Return', 'Inicio') : t('Next', 'Siguiente')} ${arrow}</a>
+    </div>`
+  announce.textContent = name
+  stopInstrument = current === 4 ? startInstrument(t) : null
+}
+
+function openHash() {
+  const previous = current
+  const pages = Array.from(spread.children)
+  const [slug, subpage] = location.hash.slice(1).split('/')
+  current = Math.max(0, names.indexOf(slug))
+  render()
+
+  const isWork = subpage && current === 2
+  const isIndex = slug === 'contents'
+  const target = isIndex
+    ? spread.querySelector('.contents')
+    : isWork
+      ? spread.querySelector('#detail')
+      : spread.querySelector('h1,h2')
+  target.tabIndex = -1
+  if (previous >= 0) {
+    const focus = isWork && !single.matches ? spread.querySelector('[aria-current]') : target
+    focus.focus({ preventScroll: true })
+    if (current !== previous) {
+      if (sound) rustle()
+      turn(spread, pages, Math.sign(current - previous))
+    }
+  }
+  if (single.matches && (isWork || isIndex)) target.scrollIntoView({ block: 'start' })
+  else window.scrollTo(0, 0)
+}
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+
+tools.addEventListener('click', (e) => {
+  const button = e.target.closest('button')
+  if (!button) return
+  if (button.lang) {
+    const selected = spread.querySelector('[data-stage][aria-pressed=true]')?.dataset.stage
+    const controls = [...spread.querySelectorAll('input')].map((input) => input.value)
+    lang = button.lang
+    try {
+      localStorage.setItem('codexLang', lang)
+    } catch {}
+    render()
+    if (selected) spread.querySelector(`[data-stage="${selected}"]`).click()
+    spread.querySelectorAll('input').forEach((el, i) => {
+      el.value = controls[i]
+      el.dispatchEvent(new Event('input'))
+    })
+    tools.querySelector(`[lang="${lang}"]`).focus({ preventScroll: true })
+  } else if (button.id === 'sound') {
+    sound = !sound
+    if (sound) rustle()
+    else audio.pause()
+    button.setAttribute('aria-pressed', String(sound))
+  }
+})
+window.addEventListener('hashchange', openHash)
+openHash()
+book.querySelector('.fallback').remove()
+
+document.addEventListener('click', async (e) => {
+  const same = e.target.closest('a[href^="#"]')
+  if (same && same.hash === location.hash) {
+    e.preventDefault()
+    openHash()
+  }
+  const stage = e.target.closest('[data-stage]')
+  if (stage) {
+    spread
+      .querySelectorAll('[data-stage]')
+      .forEach((el) => el.setAttribute('aria-pressed', String(el === stage)))
+    spread.querySelector('#explanation').innerHTML = explain(Number(stage.dataset.stage), t)
+  }
+  const copy = e.target.closest('#copy')
+  if (copy) {
+    try {
+      await navigator.clipboard.writeText(copy.dataset.email)
+      copy.textContent = t('Address copied', 'Dirección copiada')
+    } catch {
+      window.getSelection().selectAllChildren(copy.previousElementSibling)
+      copy.textContent = t('Select and copy the address', 'Seleccioná y copiá la dirección')
+    }
+    announce.textContent = copy.textContent
+  }
+})
+
+function move(delta) {
+  const page = names[current + delta]
+  if (page) location.hash = page
+}
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input,textarea,select')) return
+  if (e.key === 'ArrowRight') move(1)
+  else if (e.key === 'ArrowLeft') move(-1)
+  else if (e.key === 'Home') location.hash = 'index'
+  else if (e.key === 'End') location.hash = 'contact'
+  else if (e.key === 'Escape') location.hash = 'contents'
+  else return
+  e.preventDefault()
+})
+let touch
+spread.addEventListener(
+  'touchstart',
+  (e) => {
+    touch = !e.target.closest('a,button,input,label') && e.touches.length === 1 ? e.touches[0] : null
+  },
+  { passive: true },
+)
+spread.addEventListener(
+  'touchend',
+  (e) => {
+    if (!touch || !window.getSelection().isCollapsed) return
+    const dx = touch.clientX - e.changedTouches[0].clientX
+    const dy = touch.clientY - e.changedTouches[0].clientY
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.7) move(Math.sign(dx))
+    touch = null
+  },
+  { passive: true },
+)

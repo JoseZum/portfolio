@@ -1,0 +1,12 @@
+{
+  "name": "medieval-reader-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@axe-core/playwright": "^4.10.0"
+  }
+}

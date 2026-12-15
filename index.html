@@ -1,40 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>José Fabián Zumbado Ruiz</title>
-  <meta http-equiv="refresh" content="0; url=/software">
-  <script>window.location.href = '/software';</script>
-  <style>
-    body {
-      margin: 0;
-      padding: 0;
-      font-family: 'Arial', sans-serif;
-      background: #0a0a0a;
-      color: #CCFF00;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-    }
-    .loader {
-      text-align: center;
-    }
-    h1 {
-      font-size: 3rem;
-      margin-bottom: 1rem;
-    }
-    p {
-      font-size: 1.2rem;
-      opacity: 0.7;
-    }
-  </style>
-</head>
-<body>
-  <div class="loader">
-    <h1>⚡ Redirecting...</h1>
-    <p>If you are not redirected, <a href="/software" style="color: #CCFF00;">click here</a>.</p>
-  </div>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#271510" />
+    <meta
+      name="description"
+      content="José Fabián Zumbado Ruiz, software engineer in Costa Rica. An illuminated codex of software, data systems and exoplanet research."
+    />
+    <title>José Fabián Zumbado Ruiz · Codex</title>
+    <link rel="icon" href="art/eclipse.webp" />
+    <link rel="preload" href="fonts/unifrakturmaguntia.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="art/parchment.webp" as="image" />
+    <link rel="preload" href="fonts/eb-garamond.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="codex.css" />
+    <script type="module" src="reader.js"></script>
+  </head>
+  <body>
+    <main id="book">
+      <article class="fallback">
+        <h1>José Fabián Zumbado Ruiz</h1>
+        <p>Software Engineer · Costa Rica</p>
+        <p>Open the codex with JavaScript over HTTP, or explore the original portfolio.</p>
+        <a href="software/">Software</a> · <a href="ai/">Machine learning</a> ·
+        <a href="https://github.com/JoseZum">GitHub</a> · <a href="mailto:josezumbru@gmail.com">Email</a>
+      </article>
+      <div class="binding" aria-hidden="true"></div>
+      <div id="spread"></div>
+      <aside id="tools"></aside>
+    </main>
+    <div class="sr-only" role="status" id="announcement"></div>
+  </body>
 </html>
