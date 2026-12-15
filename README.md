@@ -36,6 +36,7 @@ Abrí [el códice](http://127.0.0.1:5174/). Los módulos de JavaScript requieren
 - [turn.js](turn.js) calcula la curvatura de una hoja temporal mediante nueve franjas con perspectiva CSS. La nueva doble página queda disponible desde el inicio del giro. Las franjas son inertes y se descartan al terminar o al navegar otra vez.
 - [transit.js](transit.js) calcula el área de intersección de dos discos y la divide entre el área del disco estelar. Supone brillo uniforme, un cruce central y velocidad constante. La gráfica es una simulación didáctica. Los resultados experimentales publicados en [ExoMamba](https://github.com/JoseZum/ExoMamba) se presentan por separado.
 - [codex.css](codex.css) define la composición en pantalla grande, la adaptación a una columna y los materiales. El diseño usa unidades de contenedor CSS y funciona sin WebGL.
+- [tools/materials.py](tools/materials.py) genera el pergamino, la veta, los bordes, el cuero y la madera a partir de los escaneos originales en alta resolución. Las fuentes que hay que descargar figuran al inicio del archivo.
 - [sources.html](sources.html) es el manifiesto de imágenes, tipografías y audio. Incluye autores, enlaces a las reproducciones, licencias y cambios realizados. Conservá los créditos de Wellcome Library, London, el enlace CC BY 4.0 y los avisos de licencia de las fuentes al redistribuir.
 
 ## Pruebas

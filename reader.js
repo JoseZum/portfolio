@@ -1,6 +1,7 @@
 import { names, romans, arrow, contents, getPages, explain, art } from './pages.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
+import { startBook } from './book3d.js'
 
 const book = document.querySelector('#book')
 const spread = document.querySelector('#spread')
@@ -28,43 +29,52 @@ const soundIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentCo
   <path class="loud" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
 </svg>`
 
-function render() {
-  endTurn()
-  stopInstrument?.()
-  const pages = getPages(current, t, location.hash.split('/')[1])
-  const vine = current === 2 || current === 3 ? 'bruges' : 'troyes'
-  const name = current ? contents(t)[current - 1][1] : indexLabel()
-  document.documentElement.lang = lang
-  document.title = `${name} · José Fabián Zumbado Ruiz`
-  book.dataset.chapter = names[current]
-  spread.innerHTML = pages
+function spreadMarkup(chapter, key) {
+  const vine = chapter === 2 || chapter === 3 ? 'bruges' : 'troyes'
+  return getPages(chapter, t, key)
     .map(
       (content, side) => `
-    <section class="leaf ${side ? 'recto' : 'verso'} ${names[current]}" aria-label="${t('Page', 'Página')} ${current * 2 + 1 + side}">
+    <section class="leaf ${side ? 'recto' : 'verso'} ${names[chapter]}" aria-label="${t('Page', 'Página')} ${chapter * 2 + 1 + side}">
       <div class="vellum"></div>
       <div class="ink">
         ${side ? '' : art(vine, 'vine')}
         ${content}
-        <span class="number" aria-hidden="true">${romans[current * 2 + side].toLowerCase()}</span>
+        <span class="number" aria-hidden="true"><i></i>${romans[chapter * 2 + side].toLowerCase()}<i></i></span>
       </div>
+      <div class="grain"></div>
     </section>`,
     )
     .join('')
+}
 
-  tools.innerHTML = `<a class="bookmark" aria-label="${indexLabel()}" title="${indexLabel()}" href="#contents"><span>⚜</span></a>
+function toolsMarkup(chapter) {
+  return `<a class="bookmark" aria-label="${indexLabel()}" title="${indexLabel()}" href="#contents"><span>⚜</span></a>
     <div class="language" role="group" aria-label="${t('Language', 'Idioma')}">
        <button lang="en" aria-label="EN · English" aria-pressed="${lang === 'en'}">EN</button>
        <button lang="es" aria-label="ES · Español" aria-pressed="${lang === 'es'}">ES</button>
     </div>
     <div class="controls">
-      ${current ? `<a class="previous" href="#${names[current - 1]}">${arrow} ${t('Prev', 'Anterior')}</a>` : ''}
+      ${chapter ? `<a class="previous" href="#${names[chapter - 1]}">${arrow} ${t('Prev', 'Anterior')}</a>` : ''}
       <button id="sound" aria-label="${soundLabel()}" aria-pressed="${sound}">${soundIcon}<span>${soundLabel()}</span></button>
-      ${current ? `<a class="back" href="#contents">${indexLabel()}</a>` : ''}
-      <a class="next" href="#${names[current + 1] || 'index'}">${current === 5 ? t('Return', 'Inicio') : t('Next', 'Siguiente')} ${arrow}</a>
+      ${chapter ? `<a class="back" href="#contents">${indexLabel()}</a>` : ''}
+      <a class="next" href="#${names[chapter + 1] || 'index'}">${chapter === 5 ? t('Return', 'Inicio') : t('Next', 'Siguiente')} ${arrow}</a>
     </div>`
+}
+
+function render() {
+  endTurn()
+  stopInstrument?.()
+  const name = current ? contents(t)[current - 1][1] : indexLabel()
+  document.documentElement.lang = lang
+  document.title = `${name} · José Fabián Zumbado Ruiz`
+  book.dataset.chapter = names[current]
+  spread.innerHTML = spreadMarkup(current, location.hash.split('/')[1])
+  tools.innerHTML = toolsMarkup(current)
   announce.textContent = name
   stopInstrument = current === 4 ? startInstrument(t) : null
 }
+const rendered = (previous) =>
+  document.dispatchEvent(new CustomEvent('codex:render', { detail: { previous, current } }))
 
 function openHash() {
   const previous = current
@@ -91,6 +101,7 @@ function openHash() {
   }
   if (single.matches && (isWork || isIndex)) target.scrollIntoView({ block: 'start' })
   else window.scrollTo(0, 0)
+  rendered(previous)
 }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
@@ -111,6 +122,7 @@ tools.addEventListener('click', (e) => {
       el.dispatchEvent(new Event('input'))
     })
     tools.querySelector(`[lang="${lang}"]`).focus({ preventScroll: true })
+    rendered(current)
   } else if (button.id === 'sound') {
     sound = !sound
     if (sound) rustle()
@@ -121,6 +133,24 @@ tools.addEventListener('click', (e) => {
 window.addEventListener('hashchange', openHash)
 openHash()
 book.querySelector('.fallback').remove()
+// The lit, three-dimensional book on wide screens; the flat codex remains everywhere else.
+try {
+  startBook({
+    book,
+    spread,
+    tools,
+    count: names.length,
+    chapter: () => current,
+    key: () => location.hash.split('/')[1] || '',
+    go: (chapter) => (location.hash = names[chapter]),
+    markup: (chapter) => ({ spreadHTML: spreadMarkup(chapter, ''), toolsHTML: toolsMarkup(chapter), name: names[chapter] }),
+    instrument: (root) => startInstrument(t, root)(),
+  })
+} catch (error) {
+  console.error(error)
+  document.documentElement.classList.remove('gl')
+  document.querySelector('.desk-gl')?.remove()
+}
 
 document.addEventListener('click', async (e) => {
   const same = e.target.closest('a[href^="#"]')

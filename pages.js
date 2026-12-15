@@ -153,13 +153,14 @@ function index(t) {
         <span class="note">${note}</span>
       </span>
       ${arrow}
+      <i class="line"></i>
     </a>`,
     )
     .join('')
 
   return [
     `<div class="frontispiece">
-      <div class="rubric"><span>Ex Libris</span></div>
+      <div class="rubric"><i></i><span>Ex Libris</span><i></i></div>
       <h1><span>José Fabián</span> <span>Zumbado Ruiz</span></h1>
       ${rule}
       <div class="profession">${t('Software Engineer', 'Ingeniero de software')}</div>
@@ -234,7 +235,7 @@ function systems(t) {
     ${repo('restaurantes-olap', t('View the repository', 'Ver el repositorio'))}`,
     `${title(t('The data pipeline', 'El flujo de datos'))}
     <p class="hint">${t('Select a figure to follow the order.', 'Elegí una figura para seguir el pedido.')}</p>
-    <div class="diagram">${nodes.map(([img, name], i) => `<button data-stage="${i}" aria-pressed="${i === 0}">${art(img)}${name}</button>`).join('')}</div>
+    <div class="diagram">${nodes.map(([img, name], i) => `<button data-stage="${i}" aria-pressed="${i === 0}">${art(img)}${name}${i < 4 ? `<span class="arrow" aria-hidden="true">${'→→⤶←'[i]}</span>` : ''}</button>`).join('')}</div>
     <div id="explanation" class="explanation" aria-live="polite">${explain(0, t)}</div>`,
   ]
 }
@@ -262,8 +263,8 @@ function contact(t) {
     <div class="links">${repo('', 'GitHub')}${link(linkedin, 'LinkedIn')}${link(writing, 'Más que Bits')}</div>
     <div class="birds">${art('piper') + art('listener')}</div>`,
     `${art('hare', 'hare')}${title(t('Colophon', 'Colofón'))}
-    <p>${t('The city on the first leaf is Nuremberg in 1493. The flowers grew in the margins of a French Book of Hours. The page beneath them comes from a scan of the Carrow Psalter.', 'La ciudad de la primera hoja es Núremberg en 1493. Las flores vienen del margen de un libro de horas francés y el pergamino de una digitalización del Salterio de Carrow.')}</p>
-    <p class="fine">${t('Flyleaf courtesy of The Walters Art Museum.', 'Guarda cortesía de The Walters Art Museum.')} ${link('https://commons.wikimedia.org/wiki/File:A_hare_sitting_up_on_its_haunches,_14th_C_Wellcome_L0037337.jpg', t('Hare', 'Liebre'))} · Wellcome Library, London · ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')} · ${t('cropped and tinted', 'recorte y ajuste de color')}.</p>
+    <p>${t('The city on the first leaf is Nuremberg in 1493. The flowers grew in the margins of French and Flemish Books of Hours. The skin beneath them is a blank leaf from Ghent, written on by no one since the 1470s.', 'La ciudad de la primera hoja es Núremberg en 1493. Las flores crecieron en los márgenes de libros de horas franceses y flamencos. El pergamino es una hoja en blanco de Gante que nadie escribió desde la década de 1470.')}</p>
+    <p class="fine">${t('Vellum courtesy of The Cleveland Museum of Art.', 'Pergamino cortesía del Cleveland Museum of Art.')} ${link('https://commons.wikimedia.org/wiki/File:A_hare_sitting_up_on_its_haunches,_14th_C_Wellcome_L0037337.jpg', t('Hare', 'Liebre'))} · Wellcome Library, London · ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')} · ${t('cropped and tinted', 'recorte y ajuste de color')}.</p>
     ${link('sources.html', t('Illustrations and credits', 'Ilustraciones y créditos'))}`,
   ]
 }
@@ -280,7 +281,7 @@ export function getPages(chapter, t, key) {
   ][chapter - 1]
   return [
     `<article class="text">
-       <div class="rubric">${t('Chap.', 'Cap.')} ${romans[chapter - 1]}</div>
+       <div class="rubric"><i></i>${t('Chap.', 'Cap.')} ${romans[chapter - 1]}<i></i></div>
        ${title(label)}${rule}${left}
      </article>`,
     `<article class="text" id="detail">${right}</article>${art('sprig', 'sprig')}`,

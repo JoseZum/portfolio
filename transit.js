@@ -42,8 +42,8 @@ export function instrument(t) {
     </figure>`
 }
 
-export function startInstrument(t) {
-  const find = (id) => document.getElementById(id)
+export function startInstrument(t, root = document) {
+  const find = (id) => root.getElementById(id)
   const radius = find('radius'),
     position = find('position'),
     play = find('play')

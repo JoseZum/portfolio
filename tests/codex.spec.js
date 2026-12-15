@@ -135,7 +135,8 @@ test('Desktop turns can be interrupted and a mobile swipe goes forward', async (
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('.turn')).toHaveCount(1)
+  // The flat codex slices the leaf into strips; the lit book marks the turn on <html>.
+  await expect(page.locator('.turn, html[data-turn]')).toHaveCount(1)
   await page.keyboard.press('ArrowRight')
   await leaf(page, 'projects')
   await page.keyboard.press('ArrowLeft')

@@ -8,7 +8,7 @@ export function endTurn() {
 }
 
 export function turn(spread, previous, direction) {
-  if (motion.matches || !previous.length) return
+  if (motion.matches || !previous.length || document.documentElement.classList.contains('gl')) return
   if (single.matches) {
     spread.animate(
       [

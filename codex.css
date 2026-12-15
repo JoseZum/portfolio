@@ -26,14 +26,14 @@
   font-display: swap;
 }
 :root {
-  --ink: #2b180f;
-  --rubric: #922418;
+  --ink: #26150c;
+  --rubric: #7f1d13;
   --blue: #1d3952;
-  --gold: #a37528;
-  --paper: #f1daab;
-  --leather: #682c1c url(art/leather.webp) center/460px;
+  --gold: #94692a;
+  --paper: #d2be9d;
+  --leather: #3a1c0f url(art/leather.webp) center/46cqw;
   color: var(--ink);
-  background: #241610 url(art/wood.webp) center / cover fixed;
+  background: #160c07 url(art/wood.webp) center / cover fixed;
   font:
     1rem/1.35 Fell,
     Georgia,
@@ -94,7 +94,10 @@ body {
   min-height: 100svh;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 49% 36%, transparent 40%, #13090161 86%, #0f070596);
+  /* One lamp above and to the left of the desk. */
+  background:
+    radial-gradient(ellipse 70% 60% at 38% 30%, #ffc97a24, transparent 70%),
+    radial-gradient(ellipse at 46% 40%, transparent 30%, #0d060270 78%, #070301d0);
 }
 #book {
   width: min(92vw, 147svh, 1950px);
@@ -103,6 +106,16 @@ body {
   position: relative;
   isolation: isolate;
   margin: 2.85vw 0;
+}
+/* Lamplight falls from the upper left and fades across the far leaf. */
+#book::after {
+  content: '';
+  position: absolute;
+  inset: -3% -2.5%;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(ellipse 80% 100% at 32% 18%, #0000 40%, #1f0c0326 72%, #0a040059);
+  mix-blend-mode: multiply;
 }
 @media (min-aspect-ratio: 8/5) {
   #book {
@@ -152,35 +165,56 @@ body {
 }
 .binding {
   inset: -1.35% -1.62% -2.65%;
-  background: linear-gradient(90deg, #2308002b 47%, #220700da 50%, #2308002b 53%), var(--leather);
+  /* Calf over oak boards: the spine crease, corners rubbed pale by hands and a lit upper edge. */
+  background:
+    linear-gradient(90deg, #0000, #0d0300e6 50%, #0000) center / 6% 100% no-repeat,
+    radial-gradient(circle at 0 100%, #9c6a4352, transparent 6cqw),
+    radial-gradient(circle at 100% 100%, #9c6a4344, transparent 6cqw),
+    radial-gradient(circle at 0 0, #9c6a4338, transparent 5cqw),
+    radial-gradient(circle at 100% 0, #9c6a4338, transparent 5cqw),
+    linear-gradient(#a0704a26, transparent 3%, transparent 94%, #0a030066),
+    var(--leather);
   border-radius: 1.7% 1.8% 2% 2.1% / 3.2%;
   box-shadow:
-    0 0.3cqw 0.18cqw #210b05,
-    0 0.5cqw 0.1cqw #481708,
-    0 1cqw 1.8cqw #0b0300,
-    0 0.25cqw 0.65cqw #110804,
-    inset 0 0 0.28cqw 0.09cqw #240802,
-    inset 0 0.19cqw 0.15cqw #dc9853,
-    inset 0 -0.21cqw 0.12cqw #260903;
+    0 0.25cqw 0.08cqw #1c0904,
+    0 0.42cqw 0.1cqw #2e1209,
+    0 0.55cqw 0.12cqw #0d0402,
+    0 1.4cqw 2.6cqw #050100e6,
+    0 0.3cqw 0.8cqw #0a0402,
+    inset 0 0 0.35cqw 0.12cqw #150401,
+    inset 0 0.16cqw 0.12cqw #8a583599,
+    inset 0 -0.21cqw 0.12cqw #1a0602;
 }
+/* Two blind fillets pressed into the turn-ins, darker in the groove and caught by light below. */
 .binding::before {
-  inset: 0.45cqw;
-  border: 1px solid #c59247;
-  outline: 1px solid #553013;
+  inset: 0.5cqw;
+  border: 0.09cqw solid #0e0401a8;
+  outline: 0.09cqw solid #0e04018c;
+  outline-offset: -0.5cqw;
   border-radius: 1.2cqw;
   box-shadow:
-    inset 0 0 0.08cqw 0.12cqw #381404,
-    inset 0 0 0 0.2cqw #b6884c;
+    0 0.07cqw #a8724a3d,
+    inset 0 0.07cqw #a8724a33;
 }
 .binding::after {
   inset: 0.5% 46% -2.3%;
-  background: radial-gradient(ellipse at 50% 100%, #170908, #330e05 30%, transparent 64%);
+  background: radial-gradient(ellipse 46% 100% at 50% 100%, #1e0b04, #0f0402 46%, transparent 68%);
   border-radius: 0 0 45% 45%;
 }
 #spread {
   position: absolute;
   inset: 0;
   display: flex;
+}
+/* The fold, where both leaves vanish into the sewing. */
+#spread::after {
+  content: '';
+  position: absolute;
+  inset: -0.5% 48.6%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0000, #2a120526 25%, #0e0502d9 48%, #080301 50%, #0e0502d9 52%, #2a120526 75%, #0000);
+  mix-blend-mode: multiply;
 }
 .leaf {
   width: 50%;
@@ -203,35 +237,56 @@ body {
   z-index: -3;
   transform-origin: center;
 }
+/* No leaf is cut straight: a faint displacement roughens the skin and every edge beneath it. */
+.leaf::before,
+.leaf::after {
+  filter: url(#deckle);
+}
+/* Relief: the skin cockles and shows its grain, leather is creased, pigment stands on the page. */
+.vellum {
+  filter: url(#skin);
+}
+.binding {
+  filter: url(#hide);
+}
+.vine,
+.corner,
+.sprig {
+  filter: url(#paint);
+}
+/* Edges of the gathered leaves: two uneven periods so the layers never read as a ruled pattern. */
 .leaf::before {
-  transform: translate(calc(var(--edge) * -0.6cqw), 0.85cqw) scale(1.011, 1.006);
-  background: var(--paper);
+  transform: translate(calc(var(--edge) * -1.1cqw), 1.75cqw) scale(1.012, 1.006);
+  background:
+    repeating-linear-gradient(90deg, #3b200c4d 0 0.05cqw, #0000 0.05cqw 0.13cqw, #e9cf9f26 0.13cqw 0.17cqw, #0000 0.17cqw 0.29cqw) left / 1.4cqw 100% no-repeat,
+    repeating-linear-gradient(90deg, #3b200c4d 0 0.05cqw, #0000 0.05cqw 0.13cqw, #e9cf9f26 0.13cqw 0.17cqw, #0000 0.17cqw 0.29cqw) right / 1.4cqw 100% no-repeat,
+    repeating-linear-gradient(0deg, #3b200c4a 0 0.05cqw, #0000 0.05cqw 0.14cqw, #f0d6a52b 0.14cqw 0.18cqw, #0000 0.18cqw 0.27cqw),
+    repeating-linear-gradient(0deg, #2a14063d 0 0.04cqw, #0000 0.04cqw 0.41cqw),
+    linear-gradient(0deg, #2f1809, #7d5b36 0.45cqw, #a88a5e 1.1cqw, #b39570 3cqw);
   box-shadow:
-    0 0.2cqw 0.1cqw #7e4a20,
-    0 0.36cqw #e4bd83,
-    0 0.53cqw #583214,
-    0 0.74cqw #d4a775,
-    0 0.85cqw 0.03cqw #341805,
-    0 1cqw 0.83cqw #1a0d04;
+    0 0.12cqw 0.08cqw #1f0e04,
+    0 0.6cqw 0.7cqw #0d0502b0,
+    0 1.6cqw 1.6cqw #07030080;
 }
 .leaf::after {
-  transform: translate(calc(var(--edge) * -0.49cqw), 0.48cqw);
-  background: #efd6a3;
+  transform: translate(calc(var(--edge) * -0.5cqw), 0.62cqw);
+  background: #bfa47a;
   box-shadow:
-    0 0 0.12cqw #643813,
-    0 0 0 0.16cqw #c69d5c,
-    0 0 0 0.25cqw #85572f,
-    0 0 0 0.43cqw #e8c993,
-    0 0 0 0.54cqw #714020,
-    0 0 0.34cqw 0.73cqw #edc586,
-    0 0.18cqw 0.11cqw 0.93cqw #3e1d0c;
+    0 0 0.1cqw #4a2a10,
+    0 0 0 0.13cqw #b49668,
+    0 0 0 0.19cqw #6e4d2c,
+    0 0 0 0.3cqw #c1a679,
+    0 0 0 0.36cqw #7b5a35,
+    0 0 0 0.47cqw #b89c6f,
+    0 0 0.2cqw 0.6cqw #9e8158,
+    0 0.16cqw 0.1cqw 0.75cqw #3a1d0b;
 }
 .vellum {
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
   z-index: -1;
-  background: var(--paper) url(art/parchment.webp) center/100% 100%;
+  background: var(--paper) url(art/vellum-verso.webp) center/100% 100%;
   transform: scaleX(var(--edge));
 }
 .vellum::after {
@@ -256,13 +311,12 @@ body {
     inset 0 0 1.1cqw 0.2cqw #7b451c44;
 }
 .recto .vellum {
-  border-radius: 4% 65% 22% 3% / 2.2% 3% 2.8% 2.3%;
-  background-position: 70% 38%;
-  background-size: 106% 111%;
+  transform: none;
+  background-image: url(art/vellum-recto.webp);
 }
 .recto .vellum::after {
   background: linear-gradient(
-    90deg,
+    270deg,
     #9e551d46,
     transparent 2%,
     #fff7dc27 6%,
@@ -279,6 +333,16 @@ body {
   inset: 0;
   mix-blend-mode: multiply;
 }
+/* The skin's grain lies over everything written or painted on it, so ink thins where it rises. */
+.grain {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: url(art/grain.webp) 0 0 / 38cqw;
+  mix-blend-mode: overlay;
+  opacity: 0.5;
+}
 .vine,
 .corner,
 .panorama,
@@ -287,20 +351,21 @@ body {
   pointer-events: none;
 }
 .vine {
-  left: 3.6%;
-  top: 4.2%;
-  width: 62%;
-  height: 87%;
+  left: 2.6%;
+  top: 7%;
+  width: 59.5%;
+  height: 84%;
 }
 .projects .vine,
 .systems .vine {
-  width: 48.5%;
+  top: 8%;
+  width: 54.6%;
+  height: 83%;
 }
 .corner {
   right: 2.8%;
   bottom: 8.9%;
   width: 17.9%;
-  transform: scaleY(-1);
 }
 .frontispiece {
   position: absolute;
@@ -324,15 +389,13 @@ body {
   justify-content: center;
   gap: 2.2cqw;
 }
-.rubric::before,
-.rubric::after {
-  content: '';
+.rubric > i {
   width: 10cqw;
   height: 0.65cqw;
   background: var(--gold);
   clip-path: polygon(0 50%, 92% 33%, 95% 0, 100% 50%, 95% 100%, 92% 67%);
 }
-.rubric::after {
+.rubric > i:last-child {
   transform: scaleX(-1);
 }
 .rubric {
@@ -456,8 +519,10 @@ h2 {
   position: relative;
   transition: color 0.18s ease;
 }
-.entry:not(:last-child)::after {
-  content: '';
+.entry:last-child .line {
+  display: none;
+}
+.entry .line {
   position: absolute;
   left: 16%;
   right: 2%;
@@ -534,14 +599,12 @@ h2 {
   align-items: center;
   gap: 1.4cqw;
 }
-.number::before,
-.number::after {
-  content: '';
+.number > i {
   width: 5cqw;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold));
 }
-.number::after {
+.number > i:last-child {
   transform: scaleX(-1);
 }
 #tools {
@@ -582,7 +645,7 @@ h2 {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
   background:
     linear-gradient(#50260d 1%, #a78152 6%, #5b270730 20%, transparent 46%),
-    var(--paper) url(art/parchment.webp) center/cover;
+    var(--paper) url(art/vellum-verso.webp) center/cover;
   box-shadow: inset 0 0 0.16cqw 0.06cqw #64220a;
   transition: height 0.2s;
 }
@@ -783,7 +846,6 @@ h2 {
   position: absolute;
   bottom: 8%;
   right: 3.8%;
-  transform: scaleY(-1);
   width: 12%;
 }
 .portrait img,
@@ -873,8 +935,7 @@ h2 {
 .diagram button:is([aria-pressed='true'], :hover) img {
   transform: translateY(-0.7cqw);
 }
-.diagram button:not(:last-child)::after {
-  content: '→';
+.diagram .arrow {
   font:
     4.6cqw Georgia,
     serif;
@@ -884,14 +945,12 @@ h2 {
   transform: translateX(-50%);
   color: var(--rubric);
 }
-.diagram button:nth-child(3)::after {
-  content: '⤶';
+.diagram button:nth-child(3) .arrow {
   font-size: 6.8cqw;
   top: 92%;
   left: 52%;
 }
-.diagram button:nth-child(4)::after {
-  content: '←';
+.diagram button:nth-child(4) .arrow {
   left: 0;
 }
 .explanation {
@@ -980,6 +1039,25 @@ h2 {
   margin-bottom: 2cqw;
 }
 
+/* The open book lies on the desk seen from a reader's seat; each leaf rises from the fold. */
+@media (min-width: 931px) {
+  #book {
+    transform: perspective(240cqw) rotateX(13deg);
+    transform-origin: 50% 70%;
+  }
+  .verso {
+    transform: perspective(150cqw) rotateY(8deg);
+    transform-origin: 100% 50%;
+  }
+  .recto {
+    transform: perspective(150cqw) rotateY(-8deg);
+    transform-origin: 0 50%;
+  }
+  .face .leaf {
+    transform: none;
+  }
+}
+
 /* A single column for tablets and handsets. Each leaf can grow with its text. */
 @media (min-width: 931px) and (max-height: 630px) {
   #book {
@@ -1007,6 +1085,10 @@ h2 {
   #spread {
     position: relative;
     display: block;
+  }
+  #spread::after,
+  #book::after {
+    display: none;
   }
   .leaf {
     width: 100%;
@@ -1257,7 +1339,7 @@ h2 {
   .diagram button img {
     height: 18cqw;
   }
-  .diagram button:nth-child(3)::after {
+  .diagram button:nth-child(3) .arrow {
     top: 85%;
   }
   .explanation {
@@ -1340,6 +1422,13 @@ h2 {
 .turn .ink {
   mix-blend-mode: normal;
 }
+.turn .grain {
+  display: none;
+}
+.turn .vellum,
+.turn img {
+  filter: none;
+}
 .turn .leaf {
   pointer-events: none;
 }
@@ -1359,4 +1448,43 @@ h2 {
 .turn > .leaf::after,
 .turn > .leaf::before {
   display: none;
+}
+
+/* The lit book: WebGL draws the desk, binding and leaves; the reading layout lies over them,
+   transparent and projected onto the page plane by book3d.js. */
+.desk-gl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+.gl body {
+  overflow: hidden;
+  background: #070302;
+}
+.gl #book {
+  position: fixed;
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform-origin: 0 0;
+  z-index: 1;
+}
+.gl .verso,
+.gl .recto {
+  transform: none;
+}
+/* The visible page is a texture; the layout beneath it changes state at once. */
+.gl #spread *,
+.gl .controls * {
+  transition: none !important;
+}
+.gl .vine,
+.gl .corner,
+.gl .sprig,
+.gl .vellum,
+.gl .binding {
+  filter: none;
 }
