@@ -4,10 +4,10 @@ Portafolio bilingüe en forma de códice. La primera doble página reúne la pre
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v2/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. El libro que ven los visitantes conserva el lector 3D de la versión 3.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v3/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. El libro que ven los visitantes conserva el lector 3D de la versión 3.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
-2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
+2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
 3. Elegí la página izquierda o derecha y usá **Add text** o **Add image**. También podés pegar una imagen o soltarla en una página. **Replace image** sustituye la ilustración elegida. Las imágenes se guardan dentro del archivo como imágenes fijas, con un máximo de 2304 píxeles por lado.
 4. Los estilos y las imágenes se comparten entre idiomas. Una línea nueva usa el texto inicial en ambos idiomas hasta que escribás la otra traducción. Usá la vista de teléfono para ajustar por separado el tamaño y la posición. Revisá ambas vistas si agregaste mucho texto.
 5. Probá los enlaces y los giros en **Preview**. **Edit** o Esc te devuelve al editor. Podés deshacer y rehacer con los botones de arriba o con Ctrl+Z y Ctrl+Mayús+Z.

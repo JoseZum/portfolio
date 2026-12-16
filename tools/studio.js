@@ -133,14 +133,26 @@ function prune(data) {
   const used = new Set(Object.values(data.changes).map(edit => edit.image))
   return {...data, images:Object.fromEntries(Object.entries(data.images).filter(([k]) => used.has(k)))}
 }
-function patch(change, label = '', refresh = false) {
-  if (!selected) return
+function store(change, label) {
   const row = {...record(), ...change}
   const changes = {...draft.changes, [selected]:row}
   if (lang() in change) syncTitle(changes,selected,change[lang()])
   commit({...draft,changes}, label && selected+label)
+  api.keep(draft)
+}
+function patch(change, label = '', refresh = false) {
+  if (!selected) return
+  store(change, label)
   if (refresh) rebuild()
   else api.change(draft, false)
+  track()
+}
+// A piece is lifted while it moves: the page shows it as it goes and the 3D leaf is repainted
+// once, where it lands, instead of on every mouse event.
+function land(el, change, label = '', reflow = false) {
+  if (!selected) return
+  store(change, label)
+  api.land(el, draft, reflow)
   track()
 }
 function travel(from, to) {
@@ -167,6 +179,9 @@ const place = () => small() ? record().phone ?? record() : record()
 const isPhoto = el => el?.tagName === 'IMG'
 const pressed = (el, flag) => el.setAttribute('aria-pressed', String(flag))
 const scope = () => leaf().dataset.scope
+// The page shows a line as it is written. The 3D leaf around it is repainted when the hand
+// pauses, and the line itself once it is left.
+let typing = null
 function endTyping() {
   const el = doc?.querySelector('[contenteditable]')
   if (el) {
@@ -174,6 +189,11 @@ function endTyping() {
     el.removeAttribute('spellcheck')
     win.getSelection()?.removeAllRanges()
   }
+  // A page written anew since has painted everything already.
+  const line = typing?.el || el
+  if (typing) clearTimeout(typing.timer)
+  if (line?.isConnected) api.land(line, draft, !!typing)
+  typing = null
 }
 function choose(el, reveal = false) {
   if (selected !== el?.dataset.piece) {
@@ -403,17 +423,27 @@ function adjust(el, attrs) {
 function setSize(size) {
   const el = piece()
   if (!el) return
-  patch(adjust(el,{size}), 'size')
+  api.lift(el)
+  store(adjust(el,{size}), 'size')
   $('reset').disabled = false
   showSize()
+  track()
 }
 $('size').oninput = () => setSize(+$('size').value/100)
 $('angle').oninput = () => {
-  const angle = +$('angle').value
-  piece().style.rotate = angle+'deg'
+  const el = piece(), angle = +$('angle').value
+  api.lift(el)
+  el.style.rotate = angle+'deg'
   $('angleOut').value = angle+'°'
-  patch({angle}, 'angle')
+  store({angle}, 'angle')
   $('reset').disabled = false
+  track()
+}
+// A slider is let go, or stepped with a key.
+for (const id of ['size','angle']) $(id).onchange = () => {
+  const el = piece()
+  if (el) api.land(el, draft, id === 'size' && !isPhoto(el))
+  track()
 }
 $('font').onchange = () => patch({font:$('font').value},'',true)
 for (const button of document.querySelectorAll('[data-color]')) {
@@ -442,7 +472,17 @@ function write(el, text) {
     mail.querySelector('[data-email]').dataset.email = text
     $('url').value = 'mailto:'+text
   }
-  patch({[lang()]:text,...(el.closest('.mail a') ? {url:''} : {})}, 'typing')
+  api.lift(el)
+  store({[lang()]:text,...(el.closest('.mail a') ? {url:''} : {})}, 'typing')
+  track()
+  if (typing) clearTimeout(typing.timer)
+  typing = {el, timer: setTimeout(() => {
+    typing = null
+    if (!el.isConnected) return
+    // Words can push the lines below: everything else is repainted, the line stays lifted.
+    api.land(el, draft, true)
+    if (el.isContentEditable) api.lift(el)
+  }, 600)}
   if (titleTwin(selected)) menuOptions()
   if (document.activeElement !== $('copy')) $('copy').value = text
   const row = $('items').querySelector('.selected span')
@@ -451,6 +491,8 @@ function write(el, text) {
 }
 $('copy').oninput = () => {
   const el = piece()
+  // Lifted before the words change, so the leaf is cleaned where the old ones were painted.
+  api.lift(el)
   el.textContent = $('copy').value
   write(el,el.textContent)
 }
@@ -493,6 +535,7 @@ function typeAt(el, x, y, all = false) {
   if (isPhoto(el) || el.hasAttribute('data-automatic')) return
   el.setAttribute('contenteditable','plaintext-only')
   el.setAttribute('spellcheck','false')
+  api.lift(el)
   el.focus({preventScroll:true})
   const sel = win.getSelection()
   let range = !all && doc.caretRangeFromPoint?.(x,y)
@@ -531,7 +574,10 @@ function pointerMove(e) {
   const {el,handle,origin,r,paper,x,y,size} = pen
   const dx = e.clientX-origin[0], dy = e.clientY-origin[1]
   if (Math.hypot(dx,dy)<3 && !pen.edit) return
-  if (!pen.edit) endTyping()
+  if (!pen.edit) {
+    endTyping()
+    api.lift(el)
+  }
   const midX = r.left + r.width/2, midY = r.top + r.height/2
   const radius = Math.max(16,Math.hypot(r.width,r.height)/2)
   const attrs = handle ? {size:round(clamp(size*Math.hypot(e.clientX-midX,e.clientY-midY)/radius,.2,2.5))}
@@ -541,7 +587,6 @@ function pointerMove(e) {
     }
   pen.edit = adjust(el,attrs)
   $('sizeOut').value = ($('size').value = Math.round((attrs.size || size)*100))+'%'
-  api.change(draft,false)
   track()
 }
 function pointerUp(e) {
@@ -549,8 +594,9 @@ function pointerUp(e) {
   const {el,handle,moving,edit} = pen
   pen = null
   if (edit) {
-    if (e.type === 'pointercancel') rebuild()
-    else { patch(edit); show() }
+    // Escape during a drag deselects it: that cancels the move, as a lost pointer does.
+    if (e.type === 'pointercancel' || selected !== el.dataset.piece) rebuild()
+    else { land(el, edit, '', handle && !isPhoto(el)); show() }
   } else if (!moving && !handle && e.type !== 'pointercancel') typeAt(el,e.clientX,e.clientY)
 }
 function keys(e) {
@@ -573,8 +619,9 @@ function keys(e) {
   const dir = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
   if (dir) {
     e.preventDefault()
-    const step = e.shiftKey ? 1.5 : .18
-    patch(adjust(piece(),{x:round((place().x || 0)+dir[0]*step),y:round((place().y || 0)+dir[1]*step)}),'nudge')
+    const el = piece(), step = e.shiftKey ? 1.5 : .18
+    api.lift(el)
+    land(el, adjust(el,{x:round((place().x || 0)+dir[0]*step),y:round((place().y || 0)+dir[1]*step)}),'nudge')
   }
 }
 function insert(kind, edit, images = draft.images) {
@@ -652,8 +699,16 @@ function attach() {
     #selection b{right:-7px;bottom:-7px;width:14px;height:14px;cursor:nwse-resize}
     [data-design] .glaze {pointer-events:none}
     [data-design] *:focus:not(:focus-visible){outline:none}
-    [data-design] #spread [data-piece]:empty{min-width:1em;min-height:1em}`
+    [data-design] #spread [data-piece]:empty{min-width:1em;min-height:1em}
+    [data-design] img[data-lifted]{filter:url(#lifted-ink)}`
   doc.head.append(style)
+  // A picture carried over the 3D leaf is shown by the page, which cannot multiply it into the
+  // vellum the way the paint does. Tint it by lit parchment and let its pale ground fall away.
+  doc.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <filter id="lifted-ink" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".74 0 0 0 0  0 .61 0 0 0  0 0 .44 0 0  -.85 -2.86 -.29 0 4"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter></svg>`)
   guide = doc.createElement('div')
   guide.id = 'selection'
   guide.hidden = true

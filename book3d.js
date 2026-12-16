@@ -494,17 +494,23 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t)
 }
 
+// The page stays in the DOM, invisible over its own painting. A piece the editor is moving is the
+// exception: the DOM shows it until it is painted where it lands.
 const VEIL = `
 .gl .binding, .gl .vellum, .gl .grain, .gl #book::after, .gl #spread::after, .gl .leaf::before, .gl .leaf::after { display: none !important; }
-.gl #spread *, .gl #spread *::first-letter, .gl #tools .controls, .gl #tools .controls *, .gl .language *, .gl #transcribe {
+.gl #spread :not([data-lifted], [data-lifted] *), .gl #spread :not([data-lifted], [data-lifted] *)::first-letter,
+.gl #tools .controls, .gl #tools .controls *, .gl .language *, .gl #transcribe {
   color: transparent !important; text-shadow: none !important; border-color: transparent !important;
   background: transparent !important; text-decoration-color: transparent !important;
 }
-.gl #spread img, .gl #spread svg, .gl #tools .controls svg { opacity: 0 !important; }
+.gl #spread :is(img, svg):not([data-lifted], [data-lifted] *), .gl #tools .controls svg { opacity: 0 !important; }
+.gl #spread [data-lifted] { color: var(--lifted-ink) !important; }
 .gl #spread input[type='range'] { appearance: none; -webkit-appearance: none; background: transparent; }
 .gl #spread input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 3cqw; height: 3cqw; background: transparent; border: 0; }
 .gl #spread input[type='range']::-moz-range-thumb { width: 3cqw; height: 3cqw; background: transparent; border: 0; }
-.gl ::selection { color: transparent; background: #7d302566; }`
+.gl ::selection { background: #7d302566; }
+.gl :not([data-lifted], [data-lifted] *)::selection { color: transparent; }
+.gl :is([data-lifted], [data-lifted] *)::selection { color: var(--lifted-ink); }`
 
 // Small, unexpected life in the illustrations: [seconds, (t, w, h) => motion within the image box].
 const ANIMATED = {
@@ -1263,6 +1269,8 @@ export function startBook(env) {
     if (!wide.matches || lost) return
     const { previous, current } = e.detail
     dirty.clear()
+    // The page was written anew: anything lifted belonged to the old one.
+    lifted.clear()
     const relang = root.lang !== lang || reading !== book.dataset.reading
     reading = book.dataset.reading
     lang = root.lang
@@ -1334,35 +1342,36 @@ export function startBook(env) {
       lastLive = performance.now()
       const cur = open
       if (turn?.auto) return
-      if (!cur || turn || painting || cur.chapter !== env.chapter() || cur.lang !== root.lang) return dirty.clear()
+      if (!cur || turn || painting || cur.chapter !== env.chapter() || cur.lang !== root.lang) return dirty.clear(), release()
       const els = [...dirty]
       dirty.clear()
       const whole = els.includes(spread)
       const pages = measureLive()
+      const landing = [...lifted].filter((el) => el.dataset.lifted === 'landing')
       const regions = { verso: null, recto: null }
       if (!whole)
         unveiled(() => {
           for (const el of els) {
-            const side = el.closest('.recto') ? 'recto' : el.closest('.verso') ? 'verso' : el.closest('.controls') ? null : null
-            const r = el.getBoundingClientRect()
+            const side = el.closest('.recto') ? 'recto' : el.closest('.verso') ? 'verso' : null
+            // Where it is now and where it was last painted: a moved piece leaves a place to clean.
+            const now = el.getBoundingClientRect()
+            const rects = [now, lastBox.get(el) || now]
+            lastBox.set(el, now)
             for (const [i, name] of [[0, 'verso'], [1, 'recto']]) {
               if (side && side !== name) continue
-              const page = pages[i]
-              const b = page.box
-              const pad = 0.025 * page.W
-              const now = [(r.left - b.left) * page.s - pad, (r.top - b.top) * page.s - pad, (r.right - b.left) * page.s + pad, (r.bottom - b.top) * page.s + pad]
-              if (now[2] < 0 || now[0] > page.W) continue
-              const key = `${name}`
-              const before = lastBox.get(el)?.[key] || now
-              lastBox.set(el, { ...lastBox.get(el), [key]: now })
-              const u = [Math.min(now[0], before[0]), Math.min(now[1], before[1]), Math.max(now[2], before[2]), Math.max(now[3], before[3])]
-              const g = regions[name]
-              regions[name] = g ? [Math.min(g[0], u[0]), Math.min(g[1], u[1]), Math.max(g[2], u[2]), Math.max(g[3], u[3])] : u
+              const { box: b, s, W } = pages[i]
+              const pad = 0.025 * W
+              for (const r of rects) {
+                const u = [(r.left - b.left) * s - pad, (r.top - b.top) * s - pad, (r.right - b.left) * s + pad, (r.bottom - b.top) * s + pad]
+                if (u[2] < 0 || u[0] > W) continue
+                const g = regions[name]
+                regions[name] = g ? [Math.min(g[0], u[0]), Math.min(g[1], u[1]), Math.max(g[2], u[2]), Math.max(g[3], u[3])] : u
+              }
             }
           }
         })
       await Promise.all(pages.map(prepare))
-      if (open !== cur || turn) return
+      if (open !== cur || turn) return release()
       for (const [i, name] of [[0, 'verso'], [1, 'recto']]) {
         const page = pages[i]
         cur.pages[name] = page
@@ -1372,13 +1381,45 @@ export function startBook(env) {
         } else if (whole) bake(page, name, cur[name])
         else if (regions[name]) bake(page, name, cur[name], regions[name])
       }
+      // The painted piece and the DOM one trade places in the same frame: the leaf is drawn first.
       wake()
+      requestAnimationFrame(() => release(landing))
     }), wait)
   }
+  // The editor lifts a piece while it moves or resizes: the page shows it, the paint leaves it out,
+  // and nothing is repainted until it is put down. Then only where it was and where it landed.
+  const lifted = new Set()
+  function release(els = [...lifted]) {
+    for (const el of els) {
+      if (el.dataset.lifted === 'moving') continue
+      delete el.dataset.lifted
+      el.style.removeProperty('--lifted-ink')
+      lifted.delete(el)
+    }
+  }
+  document.addEventListener('codex:lift', (e) => {
+    const el = e.detail
+    if (!el?.isConnected || !wide.matches || lost) return
+    if (lifted.has(el)) {
+      // Picked up again just as it landed: it may already be painted where it lay.
+      if (el.dataset.lifted !== 'moving') queueLive(el)
+      el.dataset.lifted = 'moving'
+      return
+    }
+    // Remember its place before it moves, then paint the leaf once without it. Its ink colour is
+    // usually inherited, and everything around it is veiled: carry the colour it really has.
+    const [rect, ink] = unveiled(() => [el.getBoundingClientRect(), getComputedStyle(el).color])
+    lastBox.set(el, rect)
+    el.style.setProperty('--lifted-ink', ink)
+    el.dataset.lifted = 'moving'
+    lifted.add(el)
+    queueLive(el)
+  })
   new MutationObserver((records) => {
     for (const r of records) {
       const el = r.target.nodeType === 1 ? r.target : r.target.parentElement
-      if (!el || el === spread || !spread.contains(el)) continue
+      // A lifted piece is shown by the DOM: its own changes wait until it is put down.
+      if (!el || el === spread || !spread.contains(el) || el.closest('[data-lifted]')) continue
       queueLive(el.closest('.transit, .explanation, .diagram, .mail, .works, p, h2, h3') || el)
     }
   }).observe(spread, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-current', 'class', 'd', 'cx', 'cy', 'r', 'value'] })
@@ -1390,7 +1431,7 @@ export function startBook(env) {
     setTimeout(() => queueLive(region), 300)
   }
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) book.addEventListener(type, hover)
-  spread.addEventListener('input', (e) => queueLive(e.target.closest('.transit') || e.target))
+  spread.addEventListener('input', (e) => e.target.closest('[data-lifted]') || queueLive(e.target.closest('.transit') || e.target))
 
   // Small, unexpected life in the illustrations, painted into the skin like everything else.
   let spriteTimer = null, sprite = null
@@ -1762,7 +1803,7 @@ export function startBook(env) {
     for (const sh of Object.values(sheets)) Object.assign(sh, { M:null, peel:0, tpeel:0 })
   })
   document.addEventListener('codex:render', onRender)
-  document.addEventListener('codex:ink', () => {
+  document.addEventListener('codex:ink', (e) => {
     // One edit may affect the reverse of a cached neighbour, even after an undo.
     ++version
     pending.clear()
@@ -1771,7 +1812,10 @@ export function startBook(env) {
       cache.delete(ch)
       freeSpread(entry)
     }
-    queueLive()
+    // Any edit puts the lifted pieces down. A moved piece names itself: only its places are repainted.
+    for (const el of lifted) el.dataset.lifted = 'landing'
+    queueLive(e.detail)
+    if (!liveQueued) release()
   })
   document.addEventListener('codex:design', () => {
     if (!wide.matches || lost) return

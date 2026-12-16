@@ -290,3 +290,51 @@ test('Select a covered item, undo removal and export separate phone sizing on a 
   await expect(page.locator('.sun')).toHaveCSS('scale','0.71')
   expect(errors).toEqual([])
 })
+
+test('A dragged picture and a line being written leave the 3D leaf alone until they are put down', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The WebGL leaf')
+  test.setTimeout(90000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  const f = await launch(page, info)
+  await expect(f.locator('html')).toHaveClass(/gl/)
+  const html = f.locator('html')
+  await html.evaluate(() => {
+    const P = WebGL2RenderingContext.prototype, sub = P.texSubImage2D
+    window.uploads = 0
+    P.texSubImage2D = function (...a) { window.uploads++; return sub.apply(this, a) }
+  })
+  const uploads = () => html.evaluate(() => window.uploads)
+  const art = f.locator('.recto img[data-piece]').first()
+  const before = await art.boundingBox()
+  const x = before.x+before.width/2, y = before.y+before.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x+8,y+6)
+  // Lifted: shown by the page, and painted out of the leaf once.
+  await expect(art).toHaveAttribute('data-lifted','moving')
+  await expect.poll(uploads).toBeGreaterThan(0)
+  await page.waitForTimeout(200)
+  const lifted = await uploads()
+  for (let i = 1; i <= 30; i++) await page.mouse.move(x+8+4*i,y+6+2*i)
+  await page.waitForTimeout(200)
+  expect(await uploads()).toBe(lifted)
+  await page.mouse.up()
+  await expect(art).not.toHaveAttribute('data-lifted')
+  expect(await uploads()).toBeGreaterThan(lifted)
+  expect((await art.boundingBox()).x).toBeGreaterThan(before.x+100)
+  // Writing: nothing is painted per key, the leaf catches up when the hand pauses.
+  const line = f.locator('.verso p').first()
+  const box = await line.boundingBox()
+  await page.mouse.click(box.x+box.width-4,box.y+box.height-6)
+  await expect.poll(async()=> (await line.getAttribute('data-lifted')) ?? await line.locator('[data-lifted]').count()).toBeTruthy()
+  await page.waitForTimeout(300)
+  const writing = await uploads()
+  await page.keyboard.type(' and more', {delay:30})
+  expect(await uploads()).toBe(writing)
+  await expect(line).toContainText('distant stars. and more')
+  await expect.poll(uploads,{timeout:3000}).toBeGreaterThan(writing)
+  await page.locator('#deselect').click()
+  await expect(f.locator('[data-lifted]')).toHaveCount(0)
+  expect(errors).toEqual([])
+})

@@ -255,7 +255,8 @@ spread.addEventListener(
 
 // Only the private editing document exposes the editing bridge. Normal exports are readers.
 if (composing) {
-  const changed = () => document.dispatchEvent(new Event('codex:ink'))
+  // Naming the piece that changed lets the 3D page repaint only around it.
+  const changed = (piece) => document.dispatchEvent(new CustomEvent('codex:ink', { detail: piece }))
   window.codexStudio = {
     get chapters() { return chapters },
     get openings() { return openings },
@@ -300,6 +301,19 @@ if (composing) {
       document.dispatchEvent(new Event('codex:design'))
     },
     place(el, edit) { positionPiece(el, edit, single.matches) },
+    // A piece about to move or resize is shown by the page as it goes, then painted once it lands.
+    lift(el) { document.dispatchEvent(new CustomEvent('codex:lift', { detail: el })) },
+    // Kept at once, so any page rendered meanwhile has it; painted when the piece lands.
+    keep(data) {
+      if (chapters !== data.chapters) this.change(data, false)
+      else useEdition(data)
+    },
+    land(el, data, reflow = false) {
+      // Text that changes size can push its neighbours: that repaints the whole spread.
+      if (reflow || chapters !== data.chapters) return this.change(data, false)
+      useEdition(data)
+      changed(el)
+    },
     stage(i, leaf) { (leaf || spread).querySelector(`[data-stage="${i}"]`)?.click() },
     page(slug) {
       if (location.hash === '#' + slug) openHash()

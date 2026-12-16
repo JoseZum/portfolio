@@ -270,7 +270,8 @@ export function collect(leaf, extras, width) {
     const cs = getComputedStyle(el)
     if (cs.display === 'none') return
     const a = alpha * parseFloat(cs.opacity)
-    if (a < 0.02 || el.matches('.vellum, .grain, .language, .bookmark, .to-index')) return
+    // A piece the editor is moving is shown by the DOM until it lands.
+    if (a < 0.02 || el.matches('.vellum, .grain, .language, .bookmark, .to-index, [data-lifted=moving]')) return
     if (el.tagName === 'IMG') {
       if (!el.currentSrc && !el.src) return
       const g = geometry(el, cs, box, s)
