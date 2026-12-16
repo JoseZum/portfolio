@@ -4,7 +4,7 @@ Portafolio bilingüe en forma de códice. La primera doble página reúne la pre
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v3/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. El libro que ven los visitantes conserva el lector 3D de la versión 3.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v4/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -64,12 +64,13 @@ Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs 
 
 - [pages.js](pages.js) contiene textos en inglés y español, enlaces, capítulos y las cinco fases del diagrama. El contenido procede de los portafolios existentes, [el perfil de José](https://github.com/JoseZum) y los repositorios enlazados en cada capítulo.
 - [reader.js](reader.js) mantiene la navegación, el foco, el idioma y las interacciones.
-- [book3d.js](book3d.js) construye la mesa, el cuero, los cuadernillos, la cinta y las hojas en WebGL 2. El pliegue se calcula a partir del punto sujeto y de las dos puntas de la costura. La luz se filtra según la distancia entre las hojas.
+- [book3d.js](book3d.js) construye la mesa, el cuero, los cuadernillos, la cinta y las hojas en WebGL 2. El pliegue se calcula a partir del punto sujeto y de las dos puntas de la costura. La luz se filtra según la distancia entre las hojas. La cinta sigue la curvatura del pergamino, se recoge al girar una hoja y vuelve a caer cuando la soltás.
 - [paint.js](paint.js) convierte la composición del navegador en mapas de color, relieve y material. Conserva las dos caras de la hoja. Solo pinta la tinta, la pintura y el oro: el shader pone debajo el pergamino y su veta a resolución completa. La doble página abierta se pinta a 1,5 veces la resolución de las vecinas para leerla de cerca. El HTML proyectado sobre el libro mantiene el foco, la selección y los controles nativos.
 - [turn.js](turn.js) da movimiento a la hoja móvil y, en escritorio sin WebGL, calcula la curvatura de una hoja temporal mediante nueve franjas con perspectiva CSS. La nueva doble página queda disponible desde el inicio del giro. Las franjas son inertes y se descartan al terminar o al navegar otra vez.
 - [transit.js](transit.js) calcula el área de intersección de dos discos y la divide entre el área del disco estelar. Supone brillo uniforme, un cruce central y velocidad constante. La gráfica es una simulación didáctica. Los resultados experimentales publicados en [ExoMamba](https://github.com/JoseZum/ExoMamba) se presentan por separado.
 - [codex.css](codex.css) define la composición en pantalla grande, la adaptación a una columna y los materiales. El diseño usa unidades de contenedor CSS y funciona sin WebGL.
 - [tools/materials.py](tools/materials.py) genera el pergamino, la veta, los bordes, el cuero y la madera a partir de los escaneos originales en alta resolución. Las fuentes que hay que descargar figuran al inicio del archivo.
+- [tools/surfaces.cjs](tools/surfaces.cjs) prepara la madera y el cuero del lector 3D. Para regenerarlos, instalá Sharp y ejecutá `node tools/surfaces.cjs <carpeta>` con los JPEG de Poly Haven en esa carpeta. Usá los mapas `diff`, `nor_gl` y `rough` de `wood_table_large` a 4K y de `fabric_leather_02` a 4K para color y 2K para los otros dos. Conservá sus nombres originales.
 - [sources.html](sources.html) es el manifiesto de imágenes, tipografías y audio. Incluye autores, enlaces a las reproducciones, licencias y cambios realizados. Conservá los créditos de Wellcome Library, London, el enlace CC BY 4.0 y los avisos de licencia de las fuentes al redistribuir.
 
 ## Pruebas

@@ -23,23 +23,36 @@ float deckle(vec2 uv, vec2 size, out float edge, out float rag) {
   return .38 + 3.6 * rag + 1.4 * noise(uv * 248.);
 }`
 
+// The cloth and both leaves share the same profile at the sewing.
+const RELIEF = `
+${NOISE}
+uniform vec3 uDip;
+uniform float uCockle;
+// Vellum never lies flat: slow cockles, different on each side of the sewing.
+float cockle(vec2 w, float side) { return noise(w * vec2(2.2, 2.7) + side * 7.3) + .55 * noise(w * vec2(4.9, 6.1) + 2.1) - .78; }
+float surface(float x, float v, float side, vec2 size) {
+  float g = max(0., 1. - x * size.x / uDip.y);
+  float bind = smoothstep(0., .1, x);
+  float shoulder = x * exp(-4.6 * x) * .19 - .014 * x * x;
+  float ripple = sin(18.*x + 2.5*v + side)*.0019 + .0012*sin(43.*x - 5.*v);
+  return size.y * (shoulder + bind * ripple) + cockle(vec2(x,v), side) * uCockle * bind
+    - uDip.x * pow(g, uDip.z);
+}`
+
 const PAGE_VS = `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 aUV;
 uniform mat4 uVP;
 uniform vec2 uSize;
-uniform float uSide, uTop, uLift, uR, uCockle;
+uniform float uSide, uTop, uLift, uR;
 uniform vec4 uFold;
-uniform vec3 uDip;
 out vec3 vPos;
 out vec3 vN;
 out vec2 vUV;
 out float vZ;
 // Leaves are drawn twice, depth first: both passes must land on exactly the same depth.
 invariant gl_Position;
-${NOISE}
-// Vellum never lies flat: slow cockles, different on each side of the sewing.
-float cockle(vec2 w, float side) { return noise(w * vec2(2.2, 2.7) + side * 7.3) + .55 * noise(w * vec2(4.9, 6.1) + 2.1) - .78; }
+${RELIEF}
 // A cylinder rolls the leaf over the fold line; beyond it the leaf lies turned over.
 vec3 place(vec2 uv, out float z) {
   vec2 p = uv * uSize;
@@ -58,17 +71,13 @@ vec3 place(vec2 uv, out float z) {
       }
     }
   }
-  float g = max(0., 1. - abs(p.x) / uDip.y);
   // The gathering swells at the sewing and fans out at the fore-edge. The shape belongs to the
   // side a point lies on once folded, so a leaf that lands lies exactly on the one below it.
   float x = abs(p.x) / uSize.x, v = p.y / uSize.y;
   float side = p.x < 0. ? -uSide : uSide;
   float bind = smoothstep(0., .1, x);
   float slack = 1. - smoothstep(.0, .28 * uSize.x, z);
-  float shoulder = x * exp(-4.6 * x) * .19 - .014 * x * x;
-  float ripple = sin(18.*x + 2.5*v + side)*.0019 + .0012*sin(43.*x - 5.*v);
-  float y = uTop + uLift + z - uDip.x * pow(g, uDip.z) * slack
-    + slack * (uSize.y * (shoulder + bind * ripple) + cockle(vec2(x, v), side) * uCockle * bind);
+  float y = uTop + uLift + z + slack * surface(x, v, side, uSize);
   // A common sewing line keeps the two skins joined, including at the head and foot.
   p.y += uSize.y * (.0036 * cos(9.*x) + .001 * sin(37.*x)) * (v-.5) * slack;
   p.x += (p.x < 0. ? -1. : 1.) * bind * slack * uSize.x * .0017 * x*x*sin(16.*v + side);
@@ -185,6 +194,15 @@ vec3 bump(vec3 N, vec3 P, vec2 uv, vec2 slope) {
   return normalize(N - (slope.x * T + slope.y * B) * k);
 }`
 
+// Normalized to the width and height of one leaf. The contact shadow uses
+// the same moving centre-line and cut length as the cloth.
+const MARKER = `
+uniform float uPull;
+const float ribbonLength = .153;
+float ribbonStart() { return -.017 - .18*uPull; }
+float ribbonX(float t) { return -.088 + .015*t - .003*sin(4.*t); }
+`
+
 const PAGE_FS = `#version 300 es
 precision highp float;
 precision highp sampler2D;
@@ -197,6 +215,7 @@ in float vZ;
 uniform sampler2D uColF, uHgtF, uMatF, uColB, uHgtB, uMatB, uSkinF, uSkinB, uGrain;
 uniform vec2 uSize, uTexel, uGrainScale;
 uniform float uFlipF, uRelief, uShow;
+${MARKER}
 ${LIGHT}
 ${DECKLE}
 out vec4 outColor;
@@ -289,8 +308,8 @@ void main() {
   ao *= 1. - .17 * (1.-smoothstep(0., 4., edge-torn));
   // Contact shadow from the strip of cloth tucked into the head.
   vec2 under = vPos.xz / vec2(uSize.x,uSize.y);
-  float along = (under.y + .517)/.153;
-  float lateral = abs(under.x + .083 - .015*along + .003*sin(along*4.));
+  float along = (under.y + .5 - ribbonStart()) / ribbonLength;
+  float lateral = abs(under.x - ribbonX(along) - .005);
   float shade = (1.-smoothstep(.013,.041,lateral))*(1.-smoothstep(.91,1.07,along));
   ao *= 1. - .58 * shade * (1.-smoothstep(1., 16., vZ));
   float sh = lampShadow(vPos, gap) * mix(1., ao, .86);
@@ -313,6 +332,11 @@ layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUV;
 uniform mat4 uVP;
+uniform highp int uMode;
+uniform vec2 uPage;
+uniform float uTopY;
+${MARKER}
+${RELIEF}
 out vec3 vPos;
 out vec3 vN;
 out vec2 vUV;
@@ -320,21 +344,36 @@ void main() {
   vPos = aPos;
   vN = aNormal;
   vUV = aUV;
-  gl_Position = uVP * vec4(aPos, 1.);
+  if (uMode == 3) {
+    // Feed the ribbon around the head of the binding, out of the moving leaf's path.
+    float x = -ribbonX(aUV.y) - .048*(aUV.x-.5);
+    float travel = ribbonLength*aUV.y + .002*(aUV.x-.5) + ribbonStart();
+    // Half a roll behind the head, with the tail tucked into the page block.
+    float bend = clamp((-.012-travel)/.018, 0., 3.14159);
+    float v = max(-.012,travel) - .018*sin(bend);
+    float drop = .018*(1.-cos(bend));
+    float drape = .0055 + .0018*cos((aUV.x-.5)*5.) + .0015*sin(9.*aUV.y+aUV.x)
+      + .008*exp(-pow(abs(v-.002),2.)*2400.) + .011*sin(uPull*3.14159)*aUV.y;
+    vPos.x = -x*uPage.x;
+    vPos.z = uPage.y*(v-.5);
+    vPos.y = uTopY + surface(x,max(v,0.),-1.,uPage) + (drape-drop)*uPage.y;
+  }
+  gl_Position = uVP * vec4(vPos, 1.);
 }`
 
 const SOLID_FS = `#version 300 es
 precision highp float;
+${MARKER}
 precision highp sampler2D;
 in vec3 vPos;
 in vec3 vN;
 in vec2 vUV;
-uniform int uMode;
-uniform sampler2D uTex;
+uniform highp int uMode;
+uniform sampler2D uTex, uFinish, uFibres;
 uniform vec2 uTexel;
 uniform vec4 uBoard;
 uniform vec2 uPage;
-uniform float uBlock, uTopY, uSoft;
+uniform float uTopY, uSoft;
 ${LIGHT}
 out vec4 outColor;
 float lum(vec2 uv) { return dot(texture(uTex, uv).rgb, vec3(.3, .59, .11)); }
@@ -346,15 +385,25 @@ void main() {
   vec3 F0 = vec3(.04);
   if (uMode == 0) {
     // The desk: worn oak, its grain catching the lamp; the book's soft shadow lies on it.
-    vec2 uv = vUV + vec2(.49, .53);
+    vec2 uv = vUV + vec2(.48, .52);
     alb = texture(uTex, uv).rgb;
-    vec2 t = uTexel * 1.5;
+    vec3 finish = texture(uFinish, uv).rgb;
+    // OpenGL normals have a positive-up green channel. Here V follows the scan down.
+    vec2 slope = (finish.rg - .5) * vec2(-1.15, 1.15);
     float l0 = dot(alb, vec3(.3, .59, .11));
-    vec2 g = 2. * vec2(lum(uv + vec2(t.x, 0)) - l0, lum(uv + vec2(0, t.y)) - l0);
-    N = bump(N, vPos, uv, g * 2.8);
-    rough = .74 + .22 * l0;
-    F0 = vec3(.009);
-    alb *= vec3(.68,.70,.72);
+    vec2 g = vec2(lum(uv+vec2(uTexel.x,0))-l0,lum(uv+vec2(0,uTexel.y))-l0);
+    // The close grain is a single plank from the same scan, stripped of its
+    // lighting. It has its own mip chain so the fibres fade at a distance.
+    vec2 fine = uv * vec2(6.4,34.6);
+    fine.x += .05*sin(.77*fine.y + 9.*uv.x);
+    fine.y += .083*sin(5.*fine.x + .7*fine.y);
+    float fibre = texture(uFibres, fine).r - .5;
+    alb *= 1. + fibre*.76;
+    slope.y += .32*fibre;
+    N = bump(N, vPos, uv, slope - g*1.2);
+    rough = clamp(.35 + .61*finish.b, .35,.91);
+    F0 = vec3(.011,.009,.007);
+    alb *= vec3(.29,.34,.48);
     vec3 toLamp = normalize(uLamp);
     vec2 offset = -toLamp.xz / max(toLamp.y, .3) * uTopY;
     float d = sdBox(vPos.xz - offset * .8, uBoard.xy, uBoard.z);
@@ -364,42 +413,48 @@ void main() {
     // Calf over oak: creases from the hide, two blind fillets, edges rubbed pale by hands.
     vec2 uv = vUV;
     alb = texture(uTex, uv).rgb;
-    vec2 t = uTexel * 1.2;
-    float l0 = dot(alb, vec3(.3, .59, .11));
-    vec2 g = 2. * vec2(lum(uv + vec2(t.x, 0)) - l0, lum(uv + vec2(0, t.y)) - l0);
-    N = bump(N, vPos, uv, g * 6.);
-    F0 = vec3(.016);
-    float top = step(.5, vN.y);
-    float outside = sdBox(vPos.xz, uBoard.xy, uBoard.z);
-    if (outside > 0.) discard;
+    vec3 finish = texture(uFinish,uv).rgb;
+    float l0 = dot(alb,vec3(.3,.59,.11));
+    vec2 pore = vec2(lum(uv+vec2(uTexel.x,0))-l0,lum(uv+vec2(0,uTexel.y))-l0);
+    N = bump(N,vPos,uv,(finish.rg-.5)*vec2(-1.4,1.4)-pore*.95);
+    float top = smoothstep(.2,.93,vN.y);
     float inset = -sdBox(vPos.xz, uBoard.xy, uBoard.z);
-    vec2 q = abs(vPos.xz) - uBoard.xy;
-    float across = step(q.y, q.x);
-    vec2 dir = vec2(across * sign(vPos.x), (1. - across) * sign(vPos.z));
-    float w = uBoard.w * .07;
-    float c1 = uBoard.w * .34, c2 = uBoard.w * .6;
-    float f1 = exp(-pow((inset - c1) / w, 2.)), f2 = exp(-pow((inset - c2) / w, 2.));
-    float tilt = 1.2 * ((inset - c1) * f1 + (inset - c2) * f2) / (w * w);
-    N = normalize(N + top * vec3(dir.x, 0, dir.y) * tilt * .5);
-    alb *= 1. - .45 * (f1 + f2) * top;
-    float rub = top * (1. - smoothstep(0., uBoard.w * .3, inset)) + (1. - top) * .35;
-    alb = mix(alb, alb * 1.8 + vec3(.04, .02, .01), clamp(rub * .5, 0., 1.));
+    vec2 q = abs(vPos.xz) - uBoard.xy + uBoard.z;
+    vec2 dir = normalize(max(q,.0001)) * sign(vPos.xz);
+    float edge = inset/uBoard.w;
+    float wear = smoothstep(.115,.31,l0);
+    float rub = clamp((1.-smoothstep(.01,.26,edge))*(.28+.73*wear)+.18*(1.-top),0.,1.);
+    // Oxblood dye settles into pores, the burnished roll exposes honey-coloured skin.
+    alb = vec3(.087,.015,.006)*pow(max(.05,l0/.17),1.43);
+    alb = mix(alb,vec3(.235,.097,.033)*(.46+2.5*l0),rub);
+    F0 = vec3(.023,.017,.012);
+    rough = clamp(.35+.49*finish.b-.10*rub,.29,.85);
+    // Two blind fillets in the turn-in. A narrow burnished lip catches grazing light.
+    vec2 d = (vec2(edge)-vec2(.29,.65))/vec2(.054,.045);
+    vec2 f = exp(-d*d);
+    float tooling = f.x+f.y;
+    N = normalize(N + vec3(dir.x,0.,dir.y)*dot(d,f)*1.25*top);
+    alb *= 1.-.68*tooling*top;
+    float gilt = top*(.28+.72*wear)*exp(-pow(abs(edge-.378)/.025,2.));
+    alb += vec3(.16,.067,.011)*gilt;
+    F0 += vec3(.11,.052,.012)*gilt;
     float shadow = sdBox(vPos.xz, vec2(uPage.x, uPage.y*.5), uBoard.z);
-    ao = mix(.14, .96, smoothstep(-.12, .93, shadow / uBoard.w));
-    alb *= vec3(.9,.67,.5);
-    rough = .68;
+    ao = mix(.16,1.,smoothstep(-.1,.85,shadow/uBoard.w))*(.71+.29*smoothstep(.0,.013,vPos.y/uPage.y));
   } else if (uMode == 3) {
     // Woven marker: an abraded herringbone selvedge and loose fibres at the cut end.
     vec2 st = vUV;
+    if (st.y*ribbonLength + ribbonStart() < -.066) discard;
     float strand = noise(vec2(st.x*64., st.y*9.));
     float cut = .967 + .024*st.x - .04*abs(sin(st.x*4.)) + .034*strand;
     if (st.y > cut || abs(st.x-.5) > .493-.014*noise(st*37.)) discard;
     float thread = (1.-smoothstep(.008,.032,abs(abs(st.x-.5)-.388)));
-    float weft = .5 + .5*sin(st.y*350. + 2.9*sin(st.x*46.));
+    float weft = .5 + .5*sin(st.y*350. + 5.*abs(fract(st.x*8.)-.5));
+    float warp = sin(st.x*285. + .9*weft)*smoothstep(0.,.022,.026-fwidth(st.x));
     alb = texture(uTex, st*vec2(.12,.46)).rgb;
     alb = mix(vec3(.155,.010,.0045) + .36*alb,vec3(.5,.23,.045),thread*.82);
-    alb *= .48 + strand*.44 + weft*.18;
-    ao = .62 + .35 * smoothstep(0.,.15,st.y);
+    alb *= .47 + strand*.44 + weft*.19 + warp*.13;
+    float end = st.y*ribbonLength + ribbonStart();
+    ao = .38 + .59*smoothstep(-.036,.008,end);
     F0 = vec3(.018);
     rough = .83;
     N = normalize(cross(dFdy(vPos),dFdx(vPos)));
@@ -409,10 +464,15 @@ void main() {
     // Independent stepped gatherings. Sub-leaves and their shadows are resolved in the shader.
     float band = floor(vUV.y);
     float along = vUV.x;
-    float t = fract(vUV.y);
+    float tooth = noise(vec2(along*.6, vUV.y*8.));
+    float t = fract(vUV.y) + .09*(tooth-.5);
     float n = noise(vec2(along*.031,band*4.3));
     float line = smoothstep(.07,.31,t) * (1. - smoothstep(.74,1.,t));
-    float ridge = .28 + .47 * line + .3 * n + .24 * noise(vec2(along*.49,band));
+    float ridge = .23 + .43 * line + .35 * n + .27 * noise(vec2(along*.49,band));
+    // Fine splits within a section only resolve in close-up.
+    float split = abs(t - .46 - .19*(n-.5));
+    float splitMask = 1. - smoothstep(.15,.63,fwidth(vUV.y));
+    ridge *= (.83+.28*tooth) * (1.-splitMask*.45*(1.-smoothstep(.018,.13,split)));
     alb = vec3(.66,.449,.228) * ridge * mix(.54,1.,smoothstep(0.,7.,vUV.y));
     ao = .58 + .3 * line;
     F0 = vec3(.009);
@@ -606,7 +666,7 @@ export function startBook(env) {
     t.ready = img.decode().then(() => {
       gl.bindTexture(gl.TEXTURE_2D, t)
       if (format === 'gray') gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img)
-      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img)
+      else gl.texImage2D(gl.TEXTURE_2D, 0, format === 'linear' ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img)
       gl.generateMipmap(gl.TEXTURE_2D)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap)
@@ -618,8 +678,10 @@ export function startBook(env) {
     })
     return t
   }
-  const wood = imageTexture('art/wood.webp')
-  const leather = imageTexture('art/leather.webp')
+  const coverMap = (name,format='srgb') => imageTexture('art/'+name+'.webp',{format,wrap:gl.MIRRORED_REPEAT})
+  const wood = coverMap('table'), leather = coverMap('binding')
+  const woodGrain = coverMap('table-grain','gray')
+  const woodFinish = coverMap('table-finish','linear'), hideFinish = coverMap('binding-finish','linear')
   // The scanned skins of both openings and their grain, sampled at full resolution under the ink.
   const skins = {
     verso: imageTexture('art/vellum-verso.webp', { wrap: gl.CLAMP_TO_EDGE }),
@@ -627,7 +689,8 @@ export function startBook(env) {
   }
   // One channel: it is read six times a pixel, so a quarter of the bytes matters.
   const grain = imageTexture('art/grain.webp', { format: 'gray' })
-  const materials = () => skins.verso.loaded && skins.recto.loaded && grain.loaded
+  const materials = () => skins.verso.loaded && skins.recto.loaded && grain.loaded &&
+    wood.loaded && leather.loaded && woodGrain.loaded && woodFinish.loaded && hideFinish.loaded
 
   function depthTarget(size, compare) {
     const t = gl.createTexture()
@@ -688,7 +751,7 @@ export function startBook(env) {
     const idx = []
     for (const q of quads) {
       const base = data.length / 8
-      for (let i = 0; i < 4; i++) data.push(...q.p[i], ...q.n, ...q.uv[i])
+      for (let i = 0; i < 4; i++) data.push(...q.p[i], ...(q.normals?.[i] || q.n), ...q.uv[i])
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3)
     }
     let m = meshes[name]
@@ -721,32 +784,51 @@ export function startBook(env) {
     const W = book.offsetWidth, H = book.offsetHeight
     if (W === L.W && H === L.H) return false
     Object.assign(L, { W, H, pw: W / 2, ph: H })
-    L.board = 0.016 * H
+    L.board = 0.020 * H
     L.block = 0.062 * H
     L.top = L.board + L.block
-    L.sq = 0.0145 * W
+    L.sq = .020 * W
     L.dip = [L.block * 0.65, 0.195 * L.pw, 2.15]
     const dipAt = (s) => L.dip[0] * Math.max(0, 1 - Math.abs(s) / L.dip[1]) ** L.dip[2]
     const bx = L.pw + L.sq, bz = L.ph / 2 + L.sq
-    L.boardRect = [bx, bz, 0.012 * W, L.sq]
-    const tile = 0.46 * W
-    const u = (a) => a / tile
-    const [x0, x1, y0, y1, z0, z1] = [-bx, bx, 0, L.board, -bz, bz]
-    // Only the margin of each board shows round the leaves, so only the margin is drawn.
-    const ix = L.pw * 0.97, iz = (L.ph / 2) * 0.97
-    const top = (xa, xb, za, zb) => ({ p: [[xa, y1, zb], [xb, y1, zb], [xb, y1, za], [xa, y1, za]], n: [0, 1, 0], uv: [[u(xa), u(zb)], [u(xb), u(zb)], [u(xb), u(za)], [u(xa), u(za)]] })
-    mesh('board', [
-      top(x0, x1, iz, z1),
-      top(x0, x1, z0, -iz),
-      top(x0, -ix, -iz, iz),
-      top(ix, x1, -iz, iz),
-      { p: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], n: [0, 0, 1], uv: [[u(x0), 0], [u(x1), 0], [u(x1), u(y1)], [u(x0), u(y1)]] },
-      { p: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], n: [0, 0, -1], uv: [[u(x1), 0], [u(x0), 0], [u(x0), u(y1)], [u(x1), u(y1)]] },
-      { p: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], n: [1, 0, 0], uv: [[u(z1), 0], [u(z0), 0], [u(z0), u(y1)], [u(z1), u(y1)]] },
-      { p: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], n: [-1, 0, 0], uv: [[u(z0), 0], [u(z1), 0], [u(z1), u(y1)], [u(z0), u(y1)]] },
-    ])
-    const D = 9 * L.pw, k = 1.57 * W
-    mesh('desk', [{ p: [[-D, 0, D], [D, 0, D], [D, 0, -D], [-D, 0, -D]], n: [0, 1, 0], uv: [[-D / k, D / k], [D / k, D / k], [D / k, -D / k], [-D / k, -D / k]] }])
+    L.boardRect = [bx, bz, .033 * W, L.sq]
+    // The hide wraps continuously over the turn-in, rolled edge and underside.
+    // Join concentric rounded-rectangle rings with matching tangents at the corners.
+    const board = [], ring = []
+    const radius = L.boardRect[2], bevel = .35 * L.board, tile = .51 * W
+    for (let corner=0; corner<4; corner++) {
+      const cx = (corner===0 || corner===3 ? 1 : -1)*(bx-radius)
+      const cz = (corner<2 ? 1 : -1)*(bz-radius)
+      for (let i=0; i<=12; i++) {
+        const angle = (corner+i/12)*Math.PI/2
+        ring.push([cx,cz,Math.cos(angle),Math.sin(angle)])
+      }
+    }
+    const levels = [[L.sq*1.48, L.board, 0, -L.sq*1.48]]
+    for (let i=0;i<=5;i++) {
+      const a=i*Math.PI/10
+      levels.push([bevel*(1-Math.sin(a)), L.board-bevel+bevel*Math.cos(a),a,bevel*(a-1)])
+    }
+    for (let i=0;i<=5;i++) {
+      const a=Math.PI/2+i*Math.PI/10
+      levels.push([bevel*(1-Math.sin(a)),bevel+bevel*Math.cos(a),a,L.board-2*bevel+bevel*(a-1)])
+    }
+    const vertex = (i,k)=>{
+      const [cx,cz,x,z] = ring[i%ring.length]
+      const [inset,h,a,roll] = levels[k]
+      return {
+        p:[cx+(radius-inset)*x,h,cz+(radius-inset)*z],
+        n:[x*Math.sin(a),Math.cos(a),z*Math.sin(a)],
+        uv:[(cx+(radius+roll)*x)/tile+.57,(cz+(radius+roll)*z)/tile+.43],
+      }
+    }
+    for (let i=0;i<ring.length;i++) for (let j=0;j<levels.length-1;j++) {
+      const quad = [vertex(i,j),vertex(i+1,j),vertex(i+1,j+1),vertex(i,j+1)]
+      board.push({p:quad.map(v=>v.p),normals:quad.map(v=>v.n),uv:quad.map(v=>v.uv)})
+    }
+    mesh('board',board)
+    const D = 9*L.pw, x = D/(1.84*W), z = x*3456/1920
+    mesh('desk', [{ p: [[-D,0,D],[D,0,D],[D,0,-D],[-D,0,-D]], n:[0,1,0], uv:[[-x,z],[x,z],[x,-z],[-x,-z]] }])
     // Head, tail and fore-edge of both gatherings, following the fall of the leaves to the fold.
     const edges = []
     // Thirteen stepped sections per side. Each section has a lip, a recessed cut face and a
@@ -800,16 +882,10 @@ export function startBook(env) {
     }
     mesh('edges', edges)
     const cloth = []
-    const ribbon = (u, v) => {
-      const across = u-.5
-      const x = .088 - .015*v + .003*Math.sin(4*v) - .048*across
-      const y = L.top - dipAt(x*L.pw) + H*(.19*x*Math.exp(-4.6*x) + .008
-        + .0027*Math.cos(across*5) + .003*Math.sin(9*v+u) + .008*Math.exp(-((v-.13)**2)*56))
-      return [-x*L.pw, y, H*(-.518+.153*v+.002*u)]
-    }
-    for(let i=0;i<14;i++) for(let j=0;j<36;j++) {
-      const uv = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([x,y])=>[x/14,y/36])
-      cloth.push({p:uv.map(([x,y])=>ribbon(x,y)), n:[0,1,0], uv})
+    for (let i=0;i<14;i++) for (let j=-20;j<56;j++) {
+      const uv = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([x,y])=>[x/14,y/56])
+      // SOLID_VS places the ribbon directly from its cloth coordinates.
+      cloth.push({p:uv.map(()=>[0,0,0]), n:[0,1,0], uv})
     }
     mesh('marker', cloth)
     return true
@@ -1145,6 +1221,7 @@ export function startBook(env) {
     return { sheet, s, v, corner, dc, target, grab: s > 0.84 * L.pw || dc < 0.2 * L.pw }
   }
 
+  let ribbonPull = 0
   let drag = null
   function onMove(e) {
     if (editing()) return
@@ -1424,6 +1501,7 @@ export function startBook(env) {
     }
   }).observe(spread, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-current', 'class', 'd', 'cx', 'cy', 'r', 'value'] })
   const hover = (e) => {
+    if (editing()) return
     const el = e.target.closest?.('a, button')
     if (!el || !book.contains(el) || el.closest('.language, .bookmark')) return
     const region = el.closest('.entry, .works a, .diagram button, .controls > *, .links, .mail') || el
@@ -1566,6 +1644,7 @@ export function startBook(env) {
     gl.uniform1f(u.uFlipF, sheet.side > 0 ? 0 : 1)
     gl.uniform1f(u.uRelief, 1.34)
     gl.uniform1f(u.uShow, back ? show : 0)
+    gl.uniform1f(u.uPull, ribbonPull)
     gl.bindVertexArray(pageVAO)
     gl.drawElements(gl.TRIANGLES, GX * GY * 6, gl.UNSIGNED_SHORT, 0)
   }
@@ -1577,10 +1656,20 @@ export function startBook(env) {
     gl.uniform1i(u.uMode, mode)
     gl.uniform4fv(u.uBoard, L.boardRect)
     gl.uniform2f(u.uPage, L.pw, L.ph)
-    gl.uniform1f(u.uBlock, L.block)
     gl.uniform1f(u.uTopY, L.top)
+    gl.uniform1f(u.uPull, ribbonPull)
+    gl.uniform3fv(u.uDip, L.dip)
+    gl.uniform1f(u.uCockle, .0062 * L.ph)
     gl.uniform1f(u.uSoft, 0.04 * L.W)
+    if (mode === 0) {
+      gl.activeTexture(gl.TEXTURE2)
+      gl.bindTexture(gl.TEXTURE_2D, woodGrain)
+      gl.uniform1i(u.uFibres, 2)
+    }
     if (tex) {
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, mode===0 ? woodFinish : hideFinish)
+      gl.uniform1i(u.uFinish,1)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, tex)
       gl.uniform1i(u.uTex, 0)
@@ -1658,6 +1747,15 @@ export function startBook(env) {
       if (Math.hypot(s.M[0] - s.goal[0], s.M[1] - s.goal[1]) < 1.2 && Math.hypot(...s.V) < 24) finishTurn()
       moving = true
     }
+    // Follow actual travel, including a reversed drag. Clear the gutter early,
+    // then let the cloth trail the leaf on the way back down.
+    const leaf = turn?.sheet
+    const travel = leaf?.M ? Math.hypot(leaf.M[0]-leaf.C0[0], leaf.M[1]-leaf.C0[1]) / L.pw : 0
+    const pull = smooth(.012, .57, travel)
+    if (pull < ribbonPull - .001) {
+      ribbonPull += (pull - ribbonPull) * ease(13)
+      moving = true
+    } else ribbonPull = pull
     if (stepSprite(now)) moving = true
     return moving
   }
@@ -1830,6 +1928,7 @@ export function startBook(env) {
       pointer.inside = false
       pointer.hit = null
       candle.power = candle.tpower = 0
+      ribbonPull = 0
       view.zoom = view.tzoom = 1
       view.focus = view.tfocus = [0, 0]
       view.pitch = view.yaw = view.tyaw = view.tpitch = 0
@@ -1849,6 +1948,6 @@ export function startBook(env) {
     wake()
   })
   onRender({ detail: { previous: -1, current: env.chapter() } })
-  window.__codex = { get open() { return open }, gl, sheets, L, pointer, get turn() { return turn } }
+  window.__codex = { get open() { return open }, gl, sheets, L, pointer, get ribbonPull() { return ribbonPull }, get turn() { return turn } }
   return { active: true }
 }

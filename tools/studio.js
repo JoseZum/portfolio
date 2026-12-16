@@ -391,24 +391,25 @@ function rebuild(target) {
 
 function track() {
   if (fitRequest) return
-  fitRequest = requestAnimationFrame(() => {
-    fitRequest = null
-    const el = piece()
-    guide.hidden = !el || reading
-    if (!el || reading) return
-    const rect = el.getBoundingClientRect()
-    Object.assign(guide.style, {
-      left: rect.left-3+'px', top: rect.top-3+'px',
-      width: Math.max(18,rect.width+6)+'px', height: Math.max(18,rect.height+6)+'px',
-    })
-    const bounds = el.closest('.leaf').getBoundingClientRect()
-    const overflow = rect.left < bounds.left-1 || rect.right > bounds.right+1 ||
-      rect.top < bounds.top-1 || rect.bottom > bounds.bottom+1
-    $('tip').textContent = overflow ? 'Part of this item extends past the paper. Reduce its size or move it inward.'
-      : small() ? 'Size and position apply to the phone layout.' : 'Drag to move. Pull the corner to resize.'
-    $('tip').toggleAttribute('data-warning', overflow)
-    if (pen) track()
+  fitRequest = requestAnimationFrame(updateGuide)
+}
+function updateGuide() {
+  fitRequest = null
+  const el = piece()
+  guide.hidden = !el || reading
+  if (!el || reading) return
+  const rect = el.getBoundingClientRect()
+  Object.assign(guide.style, {
+    left: rect.left-3+'px', top: rect.top-3+'px',
+    width: Math.max(18,rect.width+6)+'px', height: Math.max(18,rect.height+6)+'px',
   })
+  const bounds = el.closest('.leaf').getBoundingClientRect()
+  const overflow = rect.left < bounds.left-1 || rect.right > bounds.right+1 ||
+    rect.top < bounds.top-1 || rect.bottom > bounds.bottom+1
+  const tip = overflow ? 'Part of this item extends past the paper. Reduce its size or move it inward.'
+    : small() ? 'Size and position apply to the phone layout.' : 'Drag to move. Pull the corner to resize.'
+  if ($('tip').textContent !== tip) $('tip').textContent = tip
+  $('tip').toggleAttribute('data-warning', overflow)
 }
 const clamp = (x, a, b) => Math.max(a, Math.min(b,x))
 const round = n => Math.round(n * 1000)/1000
@@ -571,13 +572,21 @@ function pointerDown(e) {
 }
 function pointerMove(e) {
   if (!pen || pen.pointer!==e.pointerId) return
+  if (!pen.started) {
+    if (Math.hypot(e.clientX-pen.origin[0],e.clientY-pen.origin[1])<3) return
+    pen.started = true
+    endTyping()
+    api.lift(pen.el)
+  }
+  pen.sample = e
+  if (!pen.raf) pen.raf = requestAnimationFrame(() => {
+    pen.raf = 0
+    applyDrag(pen.sample)
+  })
+}
+function applyDrag(e) {
   const {el,handle,origin,r,paper,x,y,size} = pen
   const dx = e.clientX-origin[0], dy = e.clientY-origin[1]
-  if (Math.hypot(dx,dy)<3 && !pen.edit) return
-  if (!pen.edit) {
-    endTyping()
-    api.lift(el)
-  }
   const midX = r.left + r.width/2, midY = r.top + r.height/2
   const radius = Math.max(16,Math.hypot(r.width,r.height)/2)
   const attrs = handle ? {size:round(clamp(size*Math.hypot(e.clientX-midX,e.clientY-midY)/radius,.2,2.5))}
@@ -586,14 +595,18 @@ function pointerMove(e) {
       y:round(y + 100 * clamp(dy, paper.top-r.top, paper.bottom-r.bottom) / paper.width),
     }
   pen.edit = adjust(el,attrs)
-  $('sizeOut').value = ($('size').value = Math.round((attrs.size || size)*100))+'%'
-  track()
+  if (handle) $('sizeOut').value = ($('size').value = Math.round(attrs.size*100))+'%'
+  // The selection frame follows the same sample as the piece.
+  if (fitRequest) cancelAnimationFrame(fitRequest)
+  updateGuide()
 }
 function pointerUp(e) {
   if (!pen || pen.pointer!==e.pointerId) return
-  const {el,handle,moving,edit} = pen
+  if (pen.raf) cancelAnimationFrame(pen.raf)
+  if (pen.started && e.type!=='pointercancel') applyDrag(e)
+  const {el,handle,moving,edit,started} = pen
   pen = null
-  if (edit) {
+  if (started) {
     // Escape during a drag deselects it: that cancels the move, as a lost pointer does.
     if (e.type === 'pointercancel' || selected !== el.dataset.piece) rebuild()
     else { land(el, edit, '', handle && !isPhoto(el)); show() }

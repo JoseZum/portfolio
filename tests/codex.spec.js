@@ -216,9 +216,12 @@ test('The mesh follows a drag, springs back, then turns and survives a narrow vi
     await page.mouse.move(x, 535)
     await page.waitForFunction(x => window.__codex.turn?.mode === 'drag' &&
       Math.abs(window.__codex.sheets.right.M[0] - (x - innerWidth/2)) < 80, x)
+    // The ribbon must clear the fold while held, even before the mouse is released.
+    if (x < 720) await page.waitForFunction(() => window.__codex.ribbonPull === 1)
+    else await page.waitForFunction(() => window.__codex.ribbonPull > .1)
     await page.waitForTimeout(145)
     await page.mouse.up()
-    await page.waitForFunction(() => !window.__codex.turn)
+    await page.waitForFunction(() => !window.__codex.turn && window.__codex.ribbonPull === 0)
   }
   await drag(1050)
   await leaf(page, 'index')
