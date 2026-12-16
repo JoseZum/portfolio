@@ -14,13 +14,39 @@ const GOLD = [148, 105, 42]
 const images = new Map()
 const svgs = new WeakMap()
 
-function load(src) {
-  if (!images.has(src)) {
-    const img = new Image()
-    img.src = asset(src)
-    images.set(src, { img, ready: img.decode().catch(() => {}) })
+// Built-in art is shared throughout the book. A bounded cache keeps replaced
+// uploads and successive masks from retaining every past set of relief maps.
+const edited = new Map()
+function load(src, mask) {
+  const cache = mask || src.startsWith('data:') ? edited : images
+  const key = mask ? src+'|'+mask : src
+  const cached = cache.get(key)
+  if (cached) {
+    if (cache === edited) {
+      cache.delete(key)
+      cache.set(key,cached)
+    }
+    return cached
   }
-  return images.get(src)
+  const img = new Image()
+  img.src = asset(src)
+  const entry = {img, picture:img, ready:img.decode().catch(() => {})}
+  if (mask) {
+    const alpha = new Image()
+    alpha.src = mask
+    entry.ready = Promise.all([entry.ready,alpha.decode()]).then(() => {
+      const w = img.naturalWidth, h = img.naturalHeight
+      if (!w || !h) return
+      const c = surface(w,h), ctx = c.getContext('2d')
+      ctx.drawImage(img,0,0)
+      ctx.globalCompositeOperation = 'destination-in'
+      ctx.drawImage(alpha,0,0,w,h)
+      entry.picture = c
+    }).catch(() => {})
+  }
+  cache.set(key,entry)
+  if (cache === edited && cache.size > 8) cache.delete(cache.keys().next().value)
+  return entry
 }
 
 function rgb(str) {
@@ -47,24 +73,28 @@ function relief(entry) {
   const w = Math.max(1, Math.round(img.naturalWidth * scale))
   const h = Math.max(1, Math.round(img.naturalHeight * scale))
   const src = surface(w, h).getContext('2d', { willReadFrequently: true })
-  src.drawImage(img, 0, 0, w, h)
+  src.drawImage(entry.picture, 0, 0, w, h)
   const px = src.getImageData(0, 0, w, h).data
   const height = new ImageData(w, h)
   const mat = new ImageData(w, h)
+  const heights = height.data, materials = mat.data
   for (let i = 0; i < px.length; i += 4) {
     const a = px[i + 3] / 255
     if (a < 0.03) continue
     const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255
-    const max = Math.max(r, g, b), min = Math.min(r, g, b)
-    const sat = max ? (max - min) / max : 0
-    const hue = max === min ? 0 : max === r ? (60 * (g - b)) / (max - min) : max === g ? 120 + (60 * (b - r)) / (max - min) : 240 + (60 * (r - g)) / (max - min)
+    let gold = false
+    if (gilded) {
+      const max = Math.max(r, g, b), min = Math.min(r, g, b)
+      if (max > .42 && max < .93 && (max - min) / max > .42) {
+        const hue = max === r ? (60 * (g-b)) / (max-min) : max === g ? 120 + (60 * (b-r)) / (max-min) : 240 + (60 * (r-g)) / (max-min)
+        gold = hue > 30 && hue < 58
+      }
+    }
     const lum = 0.3 * r + 0.59 * g + 0.11 * b
-    // Shell gold and its ochre underlay read as warm yellow of middling value.
-    const gold = gilded && hue > 30 && hue < 58 && sat > 0.42 && max > 0.42 && max < 0.93 ? 1 : 0
-    const v = gold ? GOLD_H - 10 + 10 * (1 - lum) : 150 + 62 * a + 34 * (1 - lum) * a
-    height.data.set([v, v, v, 255 * Math.min(1, a * 1.4)], i)
-    const m = gold ? M_GOLD : M_PAINT
-    mat.data.set([m, m, m, 255 * Math.min(1, a * 1.6)], i)
+    heights[i] = heights[i+1] = heights[i+2] = gold ? GOLD_H - 10 + 10 * (1 - lum) : 150 + 62 * a + 34 * (1 - lum) * a
+    heights[i+3] = 255 * Math.min(1, a * 1.4)
+    materials[i] = materials[i+1] = materials[i+2] = gold ? M_GOLD : M_PAINT
+    materials[i+3] = 255 * Math.min(1, a * 1.6)
   }
   const toCanvas = (data) => {
     const c = surface(w, h)
@@ -325,16 +355,19 @@ export async function prepare(page) {
   const waits = []
   for (const op of page.ops) {
     if (op.k === 'img') {
-      op.entry = load(op.src)
+      op.entry = load(op.src, op.el.dataset.mask)
       waits.push(op.entry.ready)
     } else if (op.k === 'svg') {
       const cached = svgs.get(op.el)
-      if (cached?.markup === op.markup) op.image = cached.image
+      if (cached?.markup === op.markup) {
+        op.image = cached.image
+        waits.push(cached.ready)
+      }
       else {
         const image = new Image()
         image.src = URL.createObjectURL(new Blob([op.markup], { type: 'image/svg+xml' }))
         const ready = image.decode().catch(() => {}).finally(() => URL.revokeObjectURL(image.src))
-        svgs.set(op.el, { markup: op.markup, image })
+        svgs.set(op.el, { markup: op.markup, image, ready })
         op.image = image
         waits.push(ready)
       }
@@ -423,7 +456,7 @@ function drawOp(ctx, op, layer) {
       const img = op.entry.img
       if (!img.naturalWidth) break
       const [x, y, w, h] = contain(op, img)
-      if (layer === 'albedo') ctx.drawImage(img, x, y, w, h)
+      if (layer === 'albedo') ctx.drawImage(op.entry.picture, x, y, w, h)
       else ctx.drawImage(relief(op.entry)[layer], x, y, w, h)
       break
     }

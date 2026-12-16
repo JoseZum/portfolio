@@ -30,17 +30,34 @@ const credits = read('sources.html')
 function unpack(files, sources, css, credits) {
   const urls = (globalThis.codexResources = {})
   const blob = (body, type) => URL.createObjectURL(new Blob([body], { type }))
-  for (const [name, [type, base64]] of Object.entries(files)) {
+  // Decode pictures on first use. In particular a phone doesn't need the 3D desk.
+  function decode(base64) {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64)
     const data = atob(base64)
     const buf = new Uint8Array(data.length)
     for (let i = 0; i < buf.length; i++) buf[i] = data.charCodeAt(i)
-    urls[name] = blob(buf, type) + '#' + name
+    return buf
   }
+  const lazy = (name, make) => Object.defineProperty(urls,name,{
+    enumerable:true, configurable:true,
+    get() {
+      const value = make()
+      Object.defineProperty(urls,name,{value,enumerable:true})
+      return value
+    }
+  })
+  for (const name of Object.keys(files)) lazy(name,() => {
+    const [type, base64] = files[name]
+    const url = blob(decode(base64),type)+'#'+name
+    delete files[name]
+    return url
+  })
   const resolve = (text) => text.replace(/(?:art|fonts)\/[\w.-]+|codex\.css/g, (key) => urls[key] || key)
-  urls['codex.css'] = blob(resolve(css), 'text/css')
-  urls['sources.html'] = blob(resolve(credits), 'text/html;charset=utf-8')
+  const sheet = resolve(css)
+  urls['codex.css'] = blob(sheet, 'text/css')
+  lazy('sources.html',() => blob(resolve(credits), 'text/html;charset=utf-8'))
   const style = document.createElement('style')
-  style.textContent = resolve(css)
+  style.textContent = sheet
   document.head.append(style)
   const icon = document.createElement('link')
   icon.rel = 'icon'
@@ -65,7 +82,7 @@ const out = path.resolve(outfile || (studio ? '../Entrega/Medieval-Editor.html' 
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c')
 const editor = () => read('tools/studio.html')
   .replace('/*STYLE*/', () => read('tools/studio.css'))
-  .replace('/*CODE*/', () => read('tools/studio.js') + '\n' + read('tools/organize.js'))
+  .replace('/*CODE*/', () => ['studio','organize','retouch','library'].map(name=>read('tools/'+name+'.js')).join('\n'))
   .replace('/*PROJECT*/', () => encode({id:'codex-v3',changes:{},extras:[],images:{}}))
   .replace('/*BOOK*/', () => encode(result))
 fs.mkdirSync(path.dirname(out), { recursive: true })

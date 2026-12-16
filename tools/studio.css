@@ -55,7 +55,15 @@ output{float:right;font-weight:400}
 .swatches button[aria-pressed=true]{outline:1px solid #685849;outline-offset:3px}
 #tip{margin:11px 0 14px;font-size:12px}
 #tip[data-warning]{color:#952d1c}
-#replace{width:100%;margin-top:10px}
+.photoActions{margin-top:10px}
+.photoActions #replace{flex:1.4}
+#erase,#images{color:var(--accent)}
+.layers .line h3{margin:0}
+.layers .line{margin-bottom:7px}
+#items .imageRow{display:flex;align-items:center}
+#items .imageRow button:first-child{min-width:0;flex:1}
+#items .imageRow button:last-child{width:34px;justify-content:center}
+#items .imageRow button:last-child i{color:var(--accent)}
 #moveAcross{width:100%;margin-bottom:8px}
 .danger{color:var(--accent)}
 #items button{display:flex;justify-content:flex-start;width:100%;text-align:left;padding:0 7px;gap:10px;min-height:34px;font-weight:400}
@@ -151,3 +159,68 @@ dialog::backdrop{background:#1c0e0999}
   #organizer #viewIndex,#organizer #viewPage{padding:0 7px}
 }
 @media(max-width:365px){.history button{width:24px}.actions{gap:2px}.actions button{padding:0 4px}}
+
+/* The eraser works on the image's own pixels, with a separate zoomable preview. */
+#retouch,#library{padding:0;width:min(1060px,96vw);height:min(800px,94dvh);max-height:96dvh;max-width:98vw;overflow:hidden}
+#retouch[open],#library[open]{display:flex;flex-direction:column}
+.cutHeading,.cutBar,.cutFooter,.cutZoom,.libraryControls{display:flex;align-items:center;gap:10px}
+.cutHeading,#library .line{padding:13px 20px}
+.cutHeading h2{white-space:nowrap}
+#cutName{color:#786958;font-size:12px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#retouch button,#library button{width:auto;padding:0 11px}
+.cutBar{gap:22px;padding:10px 20px 14px;border-top:1px solid var(--line)}
+.cutBar label{flex:1;margin:0}
+.cutBar input[type=range]{margin:3px 0 0}
+.cutBar .history{gap:2px}
+#retouch .history button{padding:0 7px}
+#cutReset{color:var(--accent)}
+#cutView{flex:1;min-height:0;position:relative;overflow:hidden;background:#39332e;touch-action:none;cursor:none;user-select:none}
+#cutView[data-pan]{cursor:grab}
+#cutView[data-pan]:active{cursor:grabbing}
+#cutSurface,#brushRing{position:absolute;left:0;top:0;pointer-events:none}
+#cutSurface,#checks{background:repeating-conic-gradient(#e6e1d8 0 25%,#f9f6ef 0 50%) 50% / 24px 24px}
+#cutSurface{box-shadow:0 2px 14px #190f0540}
+#brushRing{border:1px solid white;box-shadow:0 0 0 1px #21150dcc,inset 0 0 0 1px #21150dbb;border-radius:50%;translate:-50% -50%}
+#brushRing::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;translate:-50% -50%;background:white;box-shadow:0 0 0 1px #372019;border-radius:50%}
+.cutFooter{padding:11px 20px;justify-content:space-between;color:#655445;font-size:12px}
+#retouch .cutFooter .pair{gap:6px;background:transparent;border:0}
+#retouch .cutFooter .pair button{border-radius:50%;width:25px;height:25px;min-height:0;padding:0;border:1px solid #56351c45}
+#retouch .cutFooter button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+#checks{background-size:10px 10px}
+#paper,#cutSurface[data-bg=paper]{background:#d7bd91}
+#dark,#cutSurface[data-bg=dark]{background:#211e1c}
+#retouch .cutZoom button{min-width:32px;padding:0 6px;font-size:17px}
+#retouch .cutZoom #fitImage{font-size:13px}
+#zoomOut{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+#library{width:min(880px,96vw);height:auto;max-height:min(725px,92dvh)}
+.libraryControls{padding:0 20px;flex-wrap:wrap}
+#library button[aria-pressed=true]{background:#e9dac6;color:var(--accent);border-color:#ae886c}
+#library #filterImages{width:auto;flex:1;min-width:120px;margin-top:0}
+#libraryHint{margin:12px 20px;font-size:13px}
+#gallery{min-height:min(175px,24dvh);overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));grid-auto-rows:170px;align-content:start;gap:12px;padding:14px 20px 24px;border-top:1px solid var(--line)}
+#gallery button{display:block;min-width:0;height:100%;text-align:left;border:1px solid var(--line);background:linear-gradient(#e6d6bd 132px,#fffaf2 132px);padding:0;overflow:hidden}
+#gallery button:hover{border-color:#a96545}
+#gallery img{display:block;width:100%;height:132px;object-fit:contain}
+#gallery span{display:block;overflow:hidden;text-overflow:ellipsis;padding:8px}
+@media(max-width:800px){
+  .cutHeading,#library .line{padding:10px 12px}
+  .cutBar{flex-wrap:wrap;gap:8px 12px;padding:8px 12px;justify-content:space-between}
+  .cutBar label{order:3;min-width:40%}
+  #retouch button,#library button{padding:0 7px}
+  #retouch .history button{padding:0 5px}
+  .cutFooter{padding:7px 12px}
+  #cutHint,.cutBar .pair i{display:none}
+  #gallery{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));padding:12px}
+  .libraryControls{gap:7px;padding:0 12px}
+}
+@media(max-width:480px){
+  #retouch{height:96dvh}
+  .cutBar{gap:4px 6px;padding:6px}
+  .cutHeading h2{font-size:19px}
+  #retouch .cutBar button{font-size:12px;padding:0 6px}
+  #retouch .cutBar .history button{padding:0 4px}
+  #retouch .cutBar i{width:15px}
+  #cutName{width:0}
+  #libraryHint{margin:10px 12px}
+  #library #filterImages{min-width:100%}
+}

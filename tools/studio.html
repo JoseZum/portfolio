@@ -69,7 +69,10 @@
           <label id="urlField" hidden>Link<input type="url" id="url" placeholder="https://…" autocomplete="off"></label>
         </div>
         <div id="picture">
-          <button id="replace" class="border"><i data-icon="image"></i>Replace image</button>
+          <div class="row photoActions">
+            <button id="erase" class="border"><i data-icon="eraser"></i>Eraser</button>
+            <button id="replace" class="border"><i data-icon="image"></i>Replace image</button>
+          </div>
           <label>Image description<input id="alt" placeholder="Leave empty for decoration"></label>
           <label>Rotation <output id="angleOut"></output><input type="range" id="angle" min="-180" max="180" step="1"></label>
         </div>
@@ -82,7 +85,7 @@
         </div>
       </section>
       <div class="layers">
-        <h3>On this page</h3>
+        <div class="line"><h3>On this page</h3><button id="images" title="Image library"><i data-icon="image"></i>Images</button></div>
         <div id="items"></div>
       </div>
     </div>
@@ -147,10 +150,58 @@
     </div>
   </form>
 </dialog>
+<dialog id="retouch" aria-labelledby="retouchTitle">
+  <div class="line cutHeading">
+    <h2 id="retouchTitle">Image eraser</h2>
+    <span id="cutName"></span>
+    <button id="cutCancel">Cancel</button>
+    <button id="cutApply" class="primary">Apply</button>
+  </div>
+  <div class="cutBar">
+    <div class="pair" role="group" aria-label="Brush mode">
+      <button id="cutErase" aria-pressed="true"><i data-icon="eraser"></i>Erase</button>
+      <button id="cutRestore" aria-pressed="false"><i data-icon="pen"></i>Restore</button>
+      <button id="cutPan" aria-pressed="false" title="Pan the image"><i data-icon="move"></i>Pan</button>
+    </div>
+    <label>Size <output id="brushOut"></output><input id="brushSize" type="range" min="1" max="350" value="28"></label>
+    <label>Softness <output id="softOut"></output><input id="brushSoft" type="range" min="0" max="100" value="30"></label>
+    <div class="history">
+      <button id="cutUndo" title="Undo stroke (Ctrl Z)" aria-label="Undo stroke"><i data-icon="undo"></i></button>
+      <button id="cutRedo" title="Redo stroke (Ctrl Shift Z)" aria-label="Redo stroke"><i data-icon="redo"></i></button>
+      <button id="cutReset" title="Restore the entire original image">Restore all</button>
+    </div>
+  </div>
+  <div id="cutView">
+    <canvas id="cutSurface" aria-label="Drag to erase or restore the selected image"></canvas>
+    <div id="brushRing" hidden></div>
+  </div>
+  <div class="cutFooter">
+    <div class="pair" role="group" aria-label="Preview background">
+      <button id="checks" title="Transparency" aria-label="Transparency" aria-pressed="true"></button>
+      <button id="paper" title="Parchment" aria-label="Parchment"></button>
+      <button id="dark" title="Dark" aria-label="Dark"></button>
+    </div>
+    <span id="cutHint" role="status">Scroll to zoom. Hold Space to pan. Only this image changes.</span>
+    <div class="cutZoom"><button id="less" aria-label="Zoom out">−</button><output id="zoomOut"></output><button id="more" aria-label="Zoom in">+</button><button id="fitImage">Fit</button></div>
+  </div>
+</dialog>
+<dialog id="library" aria-labelledby="libraryTitle">
+  <div class="line"><h2 id="libraryTitle">Images</h2>
+    <button id="closeLibrary" aria-label="Close images"><i data-icon="close"></i></button></div>
+  <div class="libraryControls">
+    <button id="onSpread" class="border">In this spread</button>
+    <button id="browseFolder" class="border">Open folder</button>
+    <input id="folderPicker" type="file" webkitdirectory multiple hidden>
+    <input id="filterImages" type="search" aria-label="Filter images" placeholder="Find an image">
+  </div>
+  <p id="libraryHint"></p>
+  <div id="gallery"></div>
+</dialog>
 <dialog id="about">
   <form method="dialog"><button aria-label="Close"><i data-icon="close"></i></button></form>
   <h2>Your copy of the codex</h2>
   <p><strong>Pages</strong> — Add, duplicate, rename and reorder chapters or pages. Each chapter starts on a left page. The contents and page numbers update automatically.</p>
+  <p><strong>Images</strong> — Open Images to retouch an illustration or browse a folder. Eraser lets you remove paper around ink. Restore paints it back. Apply saves only the mask and keeps the original.</p>
   <p><strong>Editing</strong> — Click a line to type, or use the text box. Drag the round handle to move an item and the square to resize it. Use the list to select covered items or restore hidden originals.</p>
   <p><strong>Languages</strong> — Edit each translation with EN and ES. A new line uses the same wording until you translate it. Pictures and styling are shared. Adjust the phone view to override size and position for small screens.</p>
   <p><strong>Preview</strong> — Try page turns, links and interactive diagrams. Return with Edit or Escape.</p>

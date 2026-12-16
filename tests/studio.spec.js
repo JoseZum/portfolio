@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 
 const file = name => fileURLToPath(new URL('../'+name, import.meta.url))
@@ -77,6 +78,87 @@ test('Edit a line, undo it and take an editable copy and a reader offline', asyn
     await expect(page.locator('html')).toHaveClass(/gl/)
     expect(await page.evaluate(() => window.__codex.gl.getError())).toBe(0)
   }
+  expect(errors).toEqual([])
+})
+
+test('Browse a folder without embedding it and reuse original image bytes',async({page},info)=>{
+  test.skip(info.project.name!=='desktop','Desktop folder picker')
+  test.setTimeout(90000)
+  const f = await launch(page,info)
+  await page.locator('#images').click()
+  await page.locator('#folderPicker').setInputFiles(file('art'))
+  const cards = page.locator('#gallery button')
+  await expect.poll(()=>cards.count()).toBeGreaterThan(12)
+  const cardHeight = await cards.first().evaluate(el=>el.clientHeight)
+  expect(cardHeight).toBeGreaterThan(150)
+  for (const i of [1,2]) {
+    if (i===2) {
+      await page.locator('#images').click()
+      await page.locator('#browseFolder').click()
+    }
+    await page.locator('#filterImages').fill('hare')
+    await page.locator('#gallery button').filter({hasText:/^hare$/}).click()
+    await expect(f.locator('img.addition')).toHaveCount(i)
+  }
+  const reader = await download(page,'#export',info)
+  await page.goto(reader)
+  const images = await page.locator('#codex-edition').evaluate(el=>Object.values(JSON.parse(el.textContent).images))
+  expect(images.length).toBe(1)
+  expect(images[0]==='data:image/webp;base64,'+readFileSync(file('art/hare.webp')).toString('base64')).toBe(true)
+})
+
+test('Erase, restore and keep the original illustration through editor and reader exports', async ({page},info)=>{
+  test.setTimeout(90000)
+  const errors = []
+  page.on('pageerror',error=>errors.push(error.message))
+  const f = await launch(page,info)
+  const initial = f.locator('.initial')
+  const src = await initial.getAttribute('src')
+  await expect(initial).toHaveAttribute('data-mask',/initial-d-mask/)
+  await page.locator('#images').click()
+  await page.locator('#gallery button').filter({hasText:'initial-d'}).click()
+  const preview = page.locator('#cutSurface')
+  const opacity = () => preview.evaluate(el=>el.getContext('2d').getImageData(204,176,1,1).data[3])
+  await expect.poll(opacity).toBeGreaterThan(225)
+  // The little square of paper below the blue flower is absent by default.
+  expect(await preview.evaluate(el=>el.getContext('2d').getImageData(259,594,1,1).data[3])).toBe(0)
+  await page.locator('#brushSize').fill('52')
+  await page.locator('#more').click()
+  const at = await preview.boundingBox()
+  const dot = () => page.mouse.click(at.x+204/395*at.width,at.y+176/600*at.height)
+  await dot()
+  await expect.poll(opacity).toBe(0)
+  await page.locator('#cutRestore').click()
+  await dot()
+  await expect.poll(opacity).toBeGreaterThan(225)
+  await page.locator('#cutUndo').click()
+  await expect.poll(opacity).toBe(0)
+  await page.locator('#cutRedo').click()
+  await expect.poll(opacity).toBeGreaterThan(225)
+  await page.locator('#cutUndo').click()
+  await page.locator('#cutApply').click()
+  await expect(initial).toHaveAttribute('data-mask',/^data:image\/png/)
+  const mask = await initial.getAttribute('data-mask')
+  expect(await initial.getAttribute('src')).toBe(src)
+  await page.locator('#undo').click()
+  await expect(initial).toHaveAttribute('data-mask',/initial-d-mask/)
+  await page.locator('#redo').click()
+  await expect(initial).toHaveAttribute('data-mask',mask)
+  const editor = await download(page,'#save',info)
+  const reader = await download(page,'#export',info)
+  await page.goto(editor)
+  await expect(initial).toHaveAttribute('data-mask',mask)
+  await page.locator('#images').click()
+  await page.locator('#gallery button').filter({hasText:'initial-d'}).click()
+  await expect(preview).toBeVisible()
+  await expect.poll(opacity).toBe(0)
+  await page.locator('#cutReset').click()
+  await expect.poll(opacity).toBeGreaterThan(225)
+  await page.locator('#cutCancel').click()
+  await expect(initial).toHaveAttribute('data-mask',mask)
+  await page.goto(reader)
+  await expect(page.locator('.initial')).toHaveAttribute('data-mask',mask)
+  await expect(page.locator('#retouch')).toHaveCount(0)
   expect(errors).toEqual([])
 })
 

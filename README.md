@@ -4,13 +4,22 @@ Portafolio bilingüe en forma de códice. La primera doble página reúne la pre
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v4/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v5/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
 3. Elegí la página izquierda o derecha y usá **Add text** o **Add image**. También podés pegar una imagen o soltarla en una página. **Replace image** sustituye la ilustración elegida. Las imágenes se guardan dentro del archivo como imágenes fijas, con un máximo de 2304 píxeles por lado.
 4. Los estilos y las imágenes se comparten entre idiomas. Una línea nueva usa el texto inicial en ambos idiomas hasta que escribás la otra traducción. Usá la vista de teléfono para ajustar por separado el tamaño y la posición. Revisá ambas vistas si agregaste mucho texto.
 5. Probá los enlaces y los giros en **Preview**. **Edit** o Esc te devuelve al editor. Podés deshacer y rehacer con los botones de arriba o con Ctrl+Z y Ctrl+Mayús+Z.
+
+### Retocar una imagen
+
+Abrí **Images** en el panel lateral y elegí una miniatura de las páginas abiertas. También podés seleccionar cualquier ilustración y usar **Eraser**, o pulsar el borrador junto a ella en **On this page**.
+
+- **Erase** borra el fondo y **Restore** recupera lo que pintés. **Size** cambia el diámetro en píxeles de la imagen original y **Softness** suaviza el borde. Los tres círculos de abajo cambian el fondo de la vista previa.
+- La rueda o los botones + y − acercan el dibujo. **Pan** mueve la vista y **Fit** la centra. Podés deshacer cada trazo y usar **Restore all** para recuperar el original completo.
+- **Apply** guarda una máscara transparente sin modificar la fuente. **Cancel** descarta los trazos de esta sesión. La máscara se aplica al color, al relieve y al pan de oro en ambos idiomas. Cada copia de la imagen admite sus propios retoques.
+- Con **Images → Open folder** podés explorar una carpeta local, por ejemplo la colección KCD. Elegí primero la página de destino. Solo la imagen seleccionada se incorpora al libro. El navegador puede solicitarte elegir la carpeta de nuevo en otra sesión.
 
 ### Organizar páginas y capítulos
 

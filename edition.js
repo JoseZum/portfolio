@@ -1,3 +1,4 @@
+import { asset } from './assets.js'
 // Reader-side layout, shared by the editor, the public reader and the pre-painted turn faces.
 // Store deltas against the v3 markup, never HTML copied out of a live or editable document.
 const embedded = document.getElementById('codex-edition')
@@ -50,8 +51,20 @@ export function positionPiece(el, change, small) {
   }
 }
 
+// One alpha mask for both the DOM (including lifted pieces) and the WebGL paint.
+function maskPicture(el, mask) {
+  if (!mask) return
+  el.dataset.mask = mask
+  const size = getComputedStyle(el).objectFit === 'contain' ? 'contain' : '100% 100%'
+  el.style.mask = `url("${mask}") center / ${size} no-repeat`
+}
+const initialMask = () => asset('art/initial-d-mask.webp')
+
 export function decorate(spread, stageLeaf = null) {
-  if (!edition && !composing) return
+  if (!edition && !composing) {
+    for (const el of spread.querySelectorAll('img.initial')) maskPicture(el, initialMask())
+    return
+  }
   const lang = document.documentElement.lang
   const small = matchMedia('(max-width: 930px)').matches
   for (const leaf of spread.querySelectorAll(':scope > .leaf')) {
@@ -80,6 +93,8 @@ export function decorate(spread, stageLeaf = null) {
           el.src = image
           el.style.objectFit = 'contain'
         }
+        const base = !image && el.matches('.initial') && edit.mask === undefined
+        maskPicture(el, base ? initialMask() : edition?.images[edit.mask])
         if (edit.alt != null) el.alt = edit.alt
       } else {
         const str = edit[lang] ?? (key ? edit.en ?? edit.es : undefined)

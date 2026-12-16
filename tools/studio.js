@@ -1,15 +1,19 @@
 'use strict'
 const $ = id => document.getElementById(id)
 const on = (id, fn) => $(id).addEventListener('click', fn)
-const template = '<!doctype html>\n' + document.documentElement.outerHTML
-const source = JSON.parse($('source').textContent)
+// Keep the pristine shell, without serializing a second copy of the book on startup.
+const packedBook = $('source').textContent
+const source = JSON.parse(packedBook)
 const frame = $('folio')
 const initial = JSON.parse($('project').textContent)
+$('source').textContent = $('project').textContent = ''
+const template = '<!doctype html>\n' + document.documentElement.outerHTML
 let draft = initial, db, timer, messageTimer, revision = 0
 let doc, win, api, selected = null, side = 'left', guide, reading = false
 let pen = null, uploadFor, fitRequest, rendering = false
 const past = [], future = []
 const iconPaths = {
+  eraser:'M4 14l9-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-4-4a2 2 0 0 1 0-3ZM9 9l8 8m-6 4h10',
   move:'M2 12h20m-3-3 3 3-3 3M5 9l-3 3 3 3M12 2v20m-3-3 3 3 3-3M9 5l3-3 3 3',
   pages:'M7 3h13v15H7zM4 6v15h13M10 7h7m-7 4h7m-7 4h4',
   plus:'M12 4v16M4 12h16',duplicate:'M8 8h12v13H8zM4 16V3h12',
@@ -89,17 +93,17 @@ window.addEventListener('pagehide', () => { if (timer) saveNow() })
 document.addEventListener('visibilitychange', () => { if (document.hidden && timer) saveNow() })
 const id = () => crypto.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2))
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c')
-const scriptData = (html, name, json) => {
-  const marker = `id="${name}">`
-  const pos = html.indexOf(marker) + marker.length
-  return html.slice(0,pos) + json + html.slice(html.indexOf('</'+'script>',pos))
-}
 function download(editable) {
-  const html = editable
-    ? scriptData(template, 'project', encode({...draft, id:id()}))
-    : source.replace('<head>', () => '<head><script type="application/json" id="codex-edition">'+encode(draft)+'</'+'script>')
+  const data = encode(editable ? {...draft,id:id()} : draft)
+  // These markers occur in the static shell before the inline editor script.
+  const after = marker => template.indexOf(marker) + marker.length
+  const projectAt = after('id="project">'), bookAt = after('id="source">')
+  const head = source.indexOf('<head>') + 6
+  const parts = editable
+    ? [template.slice(0,projectAt),data,template.slice(projectAt,bookAt),packedBook,template.slice(bookAt)]
+    : [source.slice(0,head),'<script type="application/json" id="codex-edition">',data,'</'+'script>',source.slice(head)]
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}))
+  a.href = URL.createObjectURL(new Blob(parts, {type:'text/html;charset=utf-8'}))
   a.download = editable ? 'Medieval-Editor.html' : 'index.html'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
@@ -130,7 +134,7 @@ function commit(next, label = '') {
   changed()
 }
 function prune(data) {
-  const used = new Set(Object.values(data.changes).map(edit => edit.image))
+  const used = new Set(Object.values(data.changes).flatMap(edit => [edit.image,edit.mask]))
   return {...data, images:Object.fromEntries(Object.entries(data.images).filter(([k]) => used.has(k)))}
 }
 function store(change, label) {
@@ -261,6 +265,7 @@ function list() {
     if (isPhoto(el)) {
       const thumbnail = document.createElement('img')
       thumbnail.src = el.src
+      if (el.dataset.mask) thumbnail.style.mask = `url("${el.dataset.mask}") center / contain no-repeat`
       thumbnail.alt = ''
       button.append(thumbnail)
       text.textContent = el.alt || (recordFor(el).image ? 'Added image' : el.dataset.original)
@@ -282,7 +287,16 @@ function list() {
         rebuild()
       }
     } else button.onclick = () => choose(el, true)
-    $('items').append(button)
+    if (isPhoto(el) && el.style.display !== 'none') {
+      const row = document.createElement('div'), eraser = document.createElement('button')
+      row.className = 'imageRow'
+      eraser.title = 'Eraser'
+      eraser.setAttribute('aria-label','Erase edges of '+text.textContent)
+      eraser.innerHTML = icon('eraser')
+      eraser.onclick = () => { choose(el,true); retouch(el) }
+      row.append(button,eraser)
+      $('items').append(row)
+    } else $('items').append(button)
   }
 }
 const recordFor = el => draft.changes[el.dataset.piece] || {}
@@ -614,7 +628,7 @@ function pointerUp(e) {
 }
 function keys(e) {
   if (e.key === 'Escape' && reading) { e.preventDefault();setReading(false);return }
-  if (reading || $('about').open || $('naming').open) return
+  if (reading || $('about').open || $('naming').open || $('retouch').open || $('library').open) return
   if ($('organizer').open && !e.ctrlKey && !e.metaKey) return
   const cmd = e.ctrlKey || e.metaKey
   if (cmd && ['z','y','s'].includes(e.key.toLowerCase())) {
@@ -657,6 +671,14 @@ function picker(replacing) {
 on('replace', () => picker(true))
 on('addImage', () => picker(false))
 $('upload').onchange = () => addImage($('upload').files[0], uploadFor)
+function asDataURL(blob) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
 async function addImage(file, replaceId, drop) {
   if (!file) return
   if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type) && !/\.(png|jpe?g|webp|gif)$/i.test(file.name)) return tell('Choose a PNG, JPEG, GIF or WebP picture.')
@@ -667,21 +689,29 @@ async function addImage(file, replaceId, drop) {
     img.src = src
     await img.decode()
     const scale = Math.min(1,2304 / Math.max(img.naturalWidth,img.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1,Math.round(img.naturalWidth*scale))
-    canvas.height = Math.max(1,Math.round(img.naturalHeight*scale))
-    const ctx = canvas.getContext('2d')
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(img,0,0,canvas.width,canvas.height)
+    // Preserve existing static encodings byte for byte. Keep large files bounded.
+    let photo = file
+    if (scale < 1 || file.size > 4*1024*1024 || !/^image\/(png|webp|jpeg)$/i.test(file.type)) {
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1,Math.round(img.naturalWidth*scale))
+      canvas.height = Math.max(1,Math.round(img.naturalHeight*scale))
+      const ctx = canvas.getContext('2d')
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img,0,0,canvas.width,canvas.height)
+      photo = await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.96))
+    }
+    const url = await asDataURL(photo)
     if (target!==scope()) return tell('The page changed. Please add the picture again.')
-    const image = id()
-    const images = {...draft.images,[image]:canvas.toDataURL('image/webp',.96)}
+    // Repeated ornaments share their original bytes, never their local masks.
+    const shared = Object.keys(draft.images).find(k => draft.images[k] === url)
+    const image = shared || id()
+    const images = shared ? draft.images : {...draft.images,[image]:url}
     if (replaceId) {
-      const changes = {...draft.changes,[replaceId]:{...draft.changes[replaceId],image}}
+      const changes = {...draft.changes,[replaceId]:{...draft.changes[replaceId],image,mask:undefined}}
       commit(prune({...draft,changes,images}))
       rebuild()
     } else {
-      const ratio = canvas.height/canvas.width
+      const ratio = img.naturalHeight/img.naturalWidth
       const size = round(Math.min(.82,1.1/Math.min(1.5,ratio)))
       const paper = leaf().getBoundingClientRect()
       const x = drop ? clamp((drop.x-paper.left)/paper.width*100-50,-28,28) : 0
@@ -757,7 +787,7 @@ function attach() {
     addImage(e.dataTransfer.files[0],null,{x:e.clientX,y:e.clientY})
   })
   for (const target of [document,doc]) target.addEventListener('paste',e=>{
-    if (!reading && !$('organizer').open && e.clipboardData?.files[0]) { e.preventDefault();addImage(e.clipboardData.files[0]) }
+    if (!reading && !document.querySelector('dialog[open]') && e.clipboardData?.files[0]) { e.preventDefault();addImage(e.clipboardData.files[0]) }
   })
   win.addEventListener('scroll',track,{passive:true})
   win.addEventListener('resize',track)
