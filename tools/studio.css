@@ -55,6 +55,14 @@ output{float:right;font-weight:400}
 .swatches button[aria-pressed=true]{outline:1px solid #685849;outline-offset:3px}
 #tip{margin:11px 0 14px;font-size:12px}
 #tip[data-warning]{color:#952d1c}
+#paperTools{padding:7px 16px 13px 18px;border-bottom:1px solid var(--line)}
+#paperTools label{margin:0;white-space:nowrap}
+#wearOut{float:none;margin-left:4px;font-variant-numeric:tabular-nums}
+#paperTools button{min-height:32px;padding:0 5px;gap:5px;color:var(--accent);font-size:12px}
+#paperTools i{width:15px;height:15px}
+#paperTools #shuffleWear{margin-left:auto}
+#paperTools input{margin:2px 0 0}
+@media(max-width:880px){#paperTools{padding:6px 10px 11px 12px}}
 .photoActions{margin-top:10px}
 .photoActions #replace{flex:1.4}
 #erase,#images{color:var(--accent)}

@@ -13,6 +13,7 @@ let doc, win, api, selected = null, side = 'left', guide, reading = false
 let pen = null, uploadFor, fitRequest, rendering = false
 const past = [], future = []
 const iconPaths = {
+  shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.7 0 3-1.4 4-3m4-6c1.1-1.7 2.4-3 4-3h3m-3-3 3 3-3 3',
   eraser:'M4 14l9-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-4-4a2 2 0 0 1 0-3ZM9 9l8 8m-6 4h10',
   move:'M2 12h20m-3-3 3 3-3 3M5 9l-3 3 3 3M12 2v20m-3-3 3 3 3-3M9 5l3-3 3 3',
   pages:'M7 3h13v15H7zM4 6v15h13M10 7h7m-7 4h7m-7 4h4',
@@ -211,6 +212,33 @@ function choose(el, reveal = false) {
   }
   if (reveal && el && small()) el.scrollIntoView({block:'center'})
 }
+// Match the permanent page, including the different project views on one leaf.
+// The slider updates its readout immediately and repaints only on release.
+const paperKey = () => leaf().dataset.page + ':paper'
+function showWear() {
+  const wear = draft.changes[paperKey()]
+  $('wearAmount').value = wear?.amount ?? api.defaultWear
+  $('wearOut').value = $('wearAmount').value+'%'
+  $('resetWear').disabled = !wear
+}
+function applyWear(settings) {
+  endTyping()
+  const key = paperKey()
+  const changes = {...draft.changes}
+  if (settings) changes[key] = {...changes[key],...settings}
+  else delete changes[key]
+  commit({...draft,changes})
+  api.paper(leaf(),draft)
+  showWear()
+}
+$('wearAmount').oninput = e => $('wearOut').value = e.target.value+'%'
+$('wearAmount').onchange = e => applyWear({amount:e.target.valueAsNumber})
+on('shuffleWear',()=>{
+  const wear = draft.changes[paperKey()]
+  applyWear({variant:(wear?.variant ?? 0)+1,amount:wear?.amount || api.defaultWear})
+})
+on('resetWear',()=>applyWear(null))
+
 function show() {
   const el = piece()
   if (!el || el.style.display === 'none') selected = null
@@ -221,6 +249,7 @@ function show() {
   $('guide').textContent = 'Text changes apply to '+language+'. Images appear in both languages.'
   $('properties').hidden = !selected
   $('welcome').hidden = !!selected
+  showWear()
   if (selected) {
     const photo = isPhoto(el)
     const numbered = el.hasAttribute('data-automatic')

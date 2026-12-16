@@ -84,6 +84,14 @@
           <button class="border danger" id="remove"><i data-icon="trash"></i>Remove</button>
         </div>
       </section>
+      <section id="paperTools" aria-label="Paper texture">
+        <div class="line">
+          <label for="wearAmount">Paper wear <output id="wearOut" for="wearAmount"></output></label>
+          <button id="shuffleWear" title="Redistribute marks on this page"><i data-icon="shuffle"></i>Shuffle</button>
+          <button id="resetWear" title="Reset paper wear" aria-label="Reset paper wear"><i data-icon="reset"></i></button>
+        </div>
+        <input id="wearAmount" type="range" min="0" max="100" step="1" aria-label="Paper wear">
+      </section>
       <div class="layers">
         <div class="line"><h3>On this page</h3><button id="images" title="Image library"><i data-icon="image"></i>Images</button></div>
         <div id="items"></div>
@@ -201,6 +209,7 @@
   <form method="dialog"><button aria-label="Close"><i data-icon="close"></i></button></form>
   <h2>Your copy of the codex</h2>
   <p><strong>Pages</strong> — Add, duplicate, rename and reorder chapters or pages. Each chapter starts on a left page. The contents and page numbers update automatically.</p>
+  <p><strong>Paper wear</strong> — Choose the left or right page, then adjust the slider for lighter or darker marks. At zero, only the original parchment remains. Shuffle moves the marks on this page. Undo brings the previous pattern back.</p>
   <p><strong>Images</strong> — Open Images to retouch an illustration or browse a folder. Eraser lets you remove paper around ink. Restore paints it back. Apply saves only the mask and keeps the original.</p>
   <p><strong>Editing</strong> — Click a line to type, or use the text box. Drag the round handle to move an item and the square to resize it. Use the list to select covered items or restore hidden originals.</p>
   <p><strong>Languages</strong> — Edit each translation with EN and ES. A new line uses the same wording until you translate it. Pictures and styling are shared. Adjust the phone view to override size and position for small screens.</p>

@@ -304,6 +304,15 @@ body {
   background: var(--paper) url(art/vellum-verso.webp) center/100% 100%;
   transform: scaleX(var(--edge));
 }
+.vellum .wear {
+  position: absolute;
+  aspect-ratio: 1;
+  background-image: var(--wear);
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
 .vellum::after {
   inset: 0;
   border-radius: inherit;

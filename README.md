@@ -4,13 +4,19 @@ Portafolio bilingüe en forma de códice. La primera doble página reúne la pre
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v5/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v6/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
 3. Elegí la página izquierda o derecha y usá **Add text** o **Add image**. También podés pegar una imagen o soltarla en una página. **Replace image** sustituye la ilustración elegida. Las imágenes se guardan dentro del archivo como imágenes fijas, con un máximo de 2304 píxeles por lado.
 4. Los estilos y las imágenes se comparten entre idiomas. Una línea nueva usa el texto inicial en ambos idiomas hasta que escribás la otra traducción. Usá la vista de teléfono para ajustar por separado el tamaño y la posición. Revisá ambas vistas si agregaste mucho texto.
 5. Probá los enlaces y los giros en **Preview**. **Edit** o Esc te devuelve al editor. Podés deshacer y rehacer con los botones de arriba o con Ctrl+Z y Ctrl+Mayús+Z.
+
+### Ajustar el desgaste del pergamino
+
+Elegí **Left page** o **Right page**. **Paper wear** regula la intensidad de las marcas de esa hoja al soltar el control. Empieza en 60 %. Al llevarlo a cero, queda el pergamino de la versión 5. **Shuffle** redistribuye las marcas y la flecha circular devuelve el patrón y la intensidad iniciales. Podés deshacer los cambios con Ctrl+Z.
+
+Las motas y los pliegues provienen de márgenes de manuscritos escaneados y del fondo de la D del índice. Su posición se conserva al mover una ilustración, cambiar de idioma, pasar de página y exportar. Cada hoja nueva recibe su propia distribución.
 
 ### Retocar una imagen
 
@@ -79,6 +85,7 @@ Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs 
 - [transit.js](transit.js) calcula el área de intersección de dos discos y la divide entre el área del disco estelar. Supone brillo uniforme, un cruce central y velocidad constante. La gráfica es una simulación didáctica. Los resultados experimentales publicados en [ExoMamba](https://github.com/JoseZum/ExoMamba) se presentan por separado.
 - [codex.css](codex.css) define la composición en pantalla grande, la adaptación a una columna y los materiales. El diseño usa unidades de contenedor CSS y funciona sin WebGL.
 - [tools/materials.py](tools/materials.py) genera el pergamino, la veta, los bordes, el cuero y la madera a partir de los escaneos originales en alta resolución. Las fuentes que hay que descargar figuran al inicio del archivo.
+- [tools/wear.cjs](tools/wear.cjs) extrae las marcas a partir de los escaneos guardados en la biblioteca local. Con Sharp disponible, ejecutá `node tools/wear.cjs ../Medieval-Assets`. [wear.js](wear.js) distribuye las muestras en el pergamino con la misma posición en la vista plana y en el lector 3D.
 - [tools/surfaces.cjs](tools/surfaces.cjs) prepara la madera y el cuero del lector 3D. Para regenerarlos, instalá Sharp y ejecutá `node tools/surfaces.cjs <carpeta>` con los JPEG de Poly Haven en esa carpeta. Usá los mapas `diff`, `nor_gl` y `rough` de `wood_table_large` a 4K y de `fabric_leather_02` a 4K para color y 2K para los otros dos. Conservá sus nombres originales.
 - [sources.html](sources.html) es el manifiesto de imágenes, tipografías y audio. Incluye autores, enlaces a las reproducciones, licencias y cambios realizados. Conservá los créditos de Wellcome Library, London, el enlace CC BY 4.0 y los avisos de licencia de las fuentes al redistribuir.
 

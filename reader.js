@@ -1,6 +1,7 @@
 import { fitContents, contentsLimit, originalChapters, arrange, chapterInfo, entryKey, openingHTML, localize, roman, workPrefix, projectPage } from './outline.js'
 import { edition, composing, decorate, positionPiece, useEdition } from './edition.js'
 import { asset } from './assets.js'
+import { defaultWear, dressPaper } from './wear.js'
 import { names, arrow, getPages, explain } from './pages.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
@@ -41,6 +42,7 @@ const info = ch => chapterInfo(ch,edition,lang,t)
 function decorateOpening(root) {
   localize(root)
   decorate(root)
+  for (const leaf of root.querySelectorAll(':scope > .leaf')) dressPaper(leaf,edition)
   if (root.querySelector('.contents')) {
     fitContents(root)
     document.fonts.ready.then(()=>fitContents(root))
@@ -258,6 +260,13 @@ if (composing) {
   // Naming the piece that changed lets the 3D page repaint only around it.
   const changed = (piece) => document.dispatchEvent(new CustomEvent('codex:ink', { detail: piece }))
   window.codexStudio = {
+    defaultWear,
+    paper(leaf,data) {
+      if (chapters !== data.chapters) return this.change(data,true)
+      useEdition(data)
+      dressPaper(leaf,edition)
+      changed(leaf)
+    },
     get chapters() { return chapters },
     get openings() { return openings },
     get current() { return openings[current] },

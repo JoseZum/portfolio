@@ -1,4 +1,5 @@
 import { asset } from './assets.js'
+import { paperMarks, paintPaper, wearSheet } from './wear.js'
 // Copies what was put on a laid-out leaf onto three canvases the renderer lights as one surface:
 // colour (ink multiplied over white), height (letters, raised paint and gold over black) and
 // material (skin, ink, paint, gold). The skin and its grain are laid by the renderer at their
@@ -347,12 +348,16 @@ export function collect(leaf, extras, width) {
   }
   walk(leaf, 1)
   for (const el of extras) walk(el, 1)
-  return { ops, s, W: width, H: Math.round(box.height * s), box }
+  return { ops, s, W: width, H: Math.round(box.height * s), box, marks:paperMarks(leaf) }
 }
 
 // Decodes everything the list needs before it can be drawn synchronously.
 export async function prepare(page) {
   const waits = []
+  if (page.marks?.length) {
+    page.wear = load(wearSheet)
+    waits.push(page.wear.ready)
+  }
   for (const op of page.ops) {
     if (op.k === 'img') {
       op.entry = load(op.src, op.el.dataset.mask)
@@ -519,6 +524,7 @@ export function draw(page, target, r = [0, 0, page.W, page.H]) {
     ctx.fillStyle = ground
     ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
   }
+  paintPaper(a,page,[x0,y0,x1,y1])
   for (const op of page.ops) {
     if (!meets(op.b, [x0, y0, x1, y1])) continue
     drawOp(a, op, 'albedo')
