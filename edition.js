@@ -104,16 +104,22 @@ export function decorate(spread, stageLeaf = null) {
         }
         if (faces[edit.font]) el.style.fontFamily = faces[edit.font]
         if (edit.color) el.style.color = edit.color
-        const anchor = el.closest('a')
-        if (anchor?.classList.contains('external') || anchor?.closest('.mail')) {
-          const url = safeLink(edit.url)
-          if (url) anchor.href = url
-          if (anchor.closest('.mail')) {
-            const address = url?.startsWith('mailto:') ? url.slice(7) : el.textContent.trim()
-            if (/^[^\s@]+@[^\s@]+$/.test(address)) {
-              anchor.href = 'mailto:' + address
-              anchor.parentElement.querySelector('[data-email]').dataset.email = address
-            }
+      }
+      const anchor = el.closest('a')
+      if (anchor?.classList.contains('external') || anchor?.closest('.mail')) {
+        const url = safeLink(edit.url)
+        if (url) {
+          anchor.href = url
+          if (anchor.closest('.shields')) {
+            anchor.target = /^https?:/.test(url) ? '_blank' : '_self'
+            anchor.rel = 'noopener noreferrer'
+          }
+        }
+        if (anchor.closest('.mail')) {
+          const address = url?.startsWith('mailto:') ? url.slice(7) : el.textContent.trim()
+          if (/^[^\s@]+@[^\s@]+$/.test(address)) {
+            anchor.href = 'mailto:' + address
+            anchor.parentElement.querySelector('[data-email]').dataset.email = address
           }
         }
       }

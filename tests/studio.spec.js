@@ -81,6 +81,32 @@ test('Edit a line, undo it and take an editable copy and a reader offline', asyn
   expect(errors).toEqual([])
 })
 
+test('Author shields keep their own editable destinations in the offline reader',async({page},info)=>{
+  test.setTimeout(90000)
+  const f = await launch(page,info)
+  await page.locator('#chapter').selectOption('author')
+  const linkedIn = f.getByRole('img',{name:'LinkedIn'})
+  await linkedIn.click()
+  const field = page.locator('#url')
+  await expect(field).toHaveValue(/^https:\/\/www\.linkedin\.com\/in\//)
+  const changed = 'https://example.org/author'
+  await field.fill(changed)
+  await field.blur()
+  await expect(f.locator('.shields a').nth(1)).toHaveAttribute('href',changed)
+  await page.locator('#size').fill('92')
+  await page.locator('#es').click()
+  await expect(linkedIn).toHaveCSS('scale','0.92')
+  const site = await download(page,'#export',info)
+  await page.goto(site+'#author')
+  const links = page.locator('.shields a')
+  await expect(links).toHaveCount(3)
+  await expect(links.first()).toHaveAttribute('href','https://github.com/JoseZum/')
+  await expect(links.nth(1)).toHaveAttribute('href',changed)
+  await expect(links.last()).toHaveAttribute('href','mailto:josezumbru@gmail.com')
+  await expect(links.nth(1).locator('img')).toHaveCSS('scale','0.92')
+  await links.locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+})
+
 test('Paper wear stays on its own leaf through shuffling, undo, language and exports',async({page},info)=>{
   test.setTimeout(90000)
   const f = await launch(page,info)

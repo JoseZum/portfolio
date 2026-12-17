@@ -80,11 +80,6 @@ function body(page, opening, openings, t, key, chapters, style) {
     if (target) html = html.replaceAll('href="#projects/',`href="#${target.slug}/`)
     else html = html.replace(/href="#projects\/[a-z]+"/g,'aria-disabled="true"')
   }
-  if (page.source === 'author' && first) {
-    const contact = openings.find(o => o.pages.some(p=>p.id==='contact/left')) ||
-      openings.find(o => o.pages.some(p=>p.source==='contact' && p.side==='left'))
-    html = html.replaceAll('href="#contact"',`href="#${contact?.slug || 'contents'}"`)
-  }
   return html
 }
 

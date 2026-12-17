@@ -44,6 +44,40 @@ test('Illustrated index, keyboard, history and language', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
+test('Author shields activate the three contact links with mouse or touch', async ({ page }, info) => {
+  await page.goto('/#author')
+  const urls = [
+    'https://github.com/JoseZum/',
+    'https://www.linkedin.com/in/jos%C3%A9-fabi%C3%A1n-zumbado-ruiz-4ba737368/',
+    'mailto:josezumbru@gmail.com',
+  ]
+  // Intercept only after reader handlers run. Never open a mail client in tests.
+  await page.evaluate(() => {
+    window.activations = []
+    window.addEventListener('click', event => {
+      const a = event.target.closest('.shields a')
+      if (!a || event.defaultPrevented) return
+      window.activations.push(a.href)
+      event.preventDefault()
+    })
+  })
+  const links = page.locator('.author.layout-left .shields').getByRole('link')
+  await expect(links).toHaveCount(3)
+  for (const [i,label] of ['GitHub','LinkedIn','Email José Fabián'].entries()) {
+    const link = links.nth(i)
+    await expect(link).toHaveAccessibleName(label)
+    await expect(link).toHaveAttribute('href',urls[i])
+    if (info.project.name==='phone') await link.tap()
+    else await link.click()
+  }
+  expect(await page.evaluate(()=>window.activations)).toEqual(urls)
+  await page.locator('button[lang=es]').click()
+  await expect(links.last()).toHaveAccessibleName('Escribile a José Fabián')
+  await links.last().focus()
+  await page.keyboard.press('Enter')
+  expect(await page.evaluate(()=>window.activations)).toEqual([...urls,urls[2]])
+})
+
 test('Project deep links, order diagram and real transit calculations', async ({ page }) => {
   await page.goto('/#projects/album')
   await expect(page.locator('#detail h2')).toHaveText('Album Bot')

@@ -697,6 +697,24 @@ h2 { font-size: 8.6cqw; }
   margin: 0.8cqw 0.7cqw 0 0;
   color: var(--rubric);
 }
+.shields {
+  display: flex;
+  justify-content: center;
+  gap: 3.1cqw;
+  margin-top: 4.5cqw;
+}
+.text .shields a {
+  text-decoration: none;
+  pointer-events: none;
+}
+.shields img {
+  width: 13.4cqw;
+  height: 15.7cqw;
+  object-fit: contain;
+  cursor: pointer;
+  pointer-events: auto;
+}
+html:not([data-design]) .shields a:is(:hover,:focus-visible) img { opacity: .8; }
 .text .links {
   display: flex;
   gap: 1em;
@@ -1196,6 +1214,14 @@ h2 { font-size: 8.6cqw; }
   .works .gloss { font-size: max(5cqw,16px); }
   .errata { bottom: 12cqw; right: 4cqw; width: 22cqw; }
   .projects .text .hint { font-size: 5cqw; margin-right: 10cqw; }
+  .shields {
+    gap: 4cqw;
+    margin-top: 6cqw;
+  }
+  .shields img {
+    width: max(16cqw, 46px);
+    height: max(20cqw, 58px);
+  }
   .text .links {
     gap: 0.65em;
   }

@@ -11,7 +11,8 @@ export const arrow = `<svg viewBox="0 0 44 16" aria-hidden="true" fill="currentC
 export const title = (text) => `<h2>${text}</h2>`
 const link = (url, text) =>
   `<a class="external" href="${url}" target="_blank" rel="noopener noreferrer">${text} <span aria-hidden="true">↗</span></a>`
-const repo = (slug, label) => link('https://github.com/JoseZum/' + slug, label)
+const github = 'https://github.com/JoseZum/'
+const repo = (slug, label) => link(github + slug, label)
 
 export function contents(t) {
   return [
@@ -35,12 +36,22 @@ const email = 'josezumbru@gmail.com'
 const writing = 'https://substack.com/@masquebits'
 const linkedin = 'https://www.linkedin.com/in/jos%C3%A9-fabi%C3%A1n-zumbado-ruiz-4ba737368/'
 
+function shield(name, label, url) {
+  const target = url.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener noreferrer"'
+  return `<a class="external" href="${url}"${target} draggable="false"><img
+    src="${asset('art/shield-'+name+'.webp')}" alt="${label}" draggable="false"></a>`
+}
+
 function author(t) {
   return [
     `<p class="opening">${t('My name is José Fabián Zumbado Ruiz. I study Computer Engineering at the Tecnológico de Costa Rica.', 'Soy José Fabián Zumbado Ruiz. Estudio Ingeniería en Computación en el Tecnológico de Costa Rica.')}</p>
     <p>${t('I usually start with a question about the data. How can an election check who voted and still keep a ballot secret? What does a telescope record when a planet crosses a star?', 'Suelo empezar con una pregunta sobre los datos. ¿Cómo comprobar quién votó y mantener el voto en secreto? ¿Qué registra un telescopio cuando un planeta pasa frente a una estrella?')}</p>
     <p>${t('Those questions led me to two very different projects in this book.', 'De esas preguntas nacieron dos proyectos muy distintos de este libro.')}</p>
-    <div class="links">${repo('', 'GitHub')} <a href="#contact">${t('Write to me', 'Escribime')} →</a></div>`,
+    <div class="shields">
+      ${shield('github','GitHub',github)}
+      ${shield('linkedin','LinkedIn',linkedin)}
+      ${shield('mail',t('Email José Fabián','Escribile a José Fabián'),'mailto:'+email)}
+    </div>`,
     `<div class="portrait">${art('scribe')}</div>
     ${title(t('Field notes', 'Apuntes'))}
     <p>${t('My work tends to live behind the screen. I write services in Python and TypeScript, design databases and trace requests as they travel between systems.', 'Mi trabajo suele estar detrás de la pantalla. Escribo servicios en Python y TypeScript, diseño bases de datos y sigo las peticiones de un sistema a otro.')}</p>

@@ -294,13 +294,13 @@ function show() {
     $('words').hidden = photo
     $('picture').hidden = !photo
     $('language').textContent = language
+    const anchor = el.closest('a')
+    const canLink = anchor && !anchor.href.startsWith('blob:') && !anchor.getAttribute('href').startsWith('#')
+    $('urlField').hidden = !canLink && (photo || !el.classList.contains('addition'))
+    if (document.activeElement !== $('url')) $('url').value = canLink ? anchor.href : ''
     if (!photo) {
       if (document.activeElement !== $('copy')) $('copy').value = el.textContent
       $('font').value = record().font || ''
-      const anchor = el.closest('a')
-      const canLink = anchor && !anchor.href.startsWith('blob:') && !anchor.getAttribute('href').startsWith('#')
-      $('urlField').hidden = !canLink && !el.classList.contains('addition')
-      if (document.activeElement !== $('url')) $('url').value = canLink ? anchor.href : ''
       for (const button of document.querySelectorAll('[data-color]')) pressed(button, (record().color || '') === button.dataset.color)
     } else {
       $('alt').value = el.alt

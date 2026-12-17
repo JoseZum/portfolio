@@ -2,6 +2,12 @@
 
 Portafolio bilingüe en forma de códice. La primera doble página reúne el ex libris y el índice de capítulos. Las láminas, las fuentes y el sonido se sirven desde el sitio. El libro y el editor también funcionan sin conexión.
 
+## Escudos de la versión 9
+
+En **El autor**, los escudos de GitHub, LinkedIn y correo llevan a los perfiles y la dirección de José Fabián. En el editor, seleccioná cada escudo para moverlo o cambiar su tamaño, descripción y destino en **Link**. En **Preview** podés abrir los enlaces. El sobre usa `mailto:` y abre el programa de correo del visitante.
+
+Los tres recortes vienen de la segunda fila de la imagen de referencia. Para reconstruirlos con Sharp, ejecutá `node tools/cut-shields.cjs "Medieval Heraldic Manuscript Spread.png" ../Entrega/Escudos`. El script guarda los PNG transparentes y prepara las copias WebP para la luz del libro.
+
 ## Pergamino de la versión 8
 
 Cada hoja combina motas y pliegues con zonas de color tomadas de cinco escaneos del Cleveland Museum of Art. El pergamino se oscurece en distintos puntos de los cantos y conserva zonas más claras entre las manchas. El lector 3D imprime las muestras debajo de la tinta al preparar la hoja. La vista móvil conserva la misma distribución.
@@ -26,7 +32,7 @@ Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si que
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v8/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La [versión 7](snapshots/medieval-studio-v7/Medieval-Editor.html) sigue disponible por separado.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v9/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. Las versiones [7](snapshots/medieval-studio-v7/Medieval-Editor.html) y [8](snapshots/medieval-studio-v8/Medieval-Editor.html) siguen disponibles por separado.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -69,7 +75,7 @@ La portada y el índice permanecen al principio. El índice enlaza a los capítu
 
 **Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
-Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v8.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
+Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v9.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
 
 ## Abrir en local
 
