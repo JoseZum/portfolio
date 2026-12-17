@@ -223,10 +223,15 @@ function choose(el, reveal = false) {
 // Match the permanent page, including the different project views on one leaf.
 // The slider updates its readout immediately and repaints only on release.
 const paperKey = () => leaf().dataset.page + ':paper'
+const paperSliders = {wear:'amount',yellow:'yellow',dark:'dark'}
 function showWear() {
   const wear = draft.changes[paperKey()]
-  $('wearAmount').value = wear?.amount ?? api.defaultWear
-  $('wearOut').value = $('wearAmount').value+'%'
+  for (const [key,field] of Object.entries(paperSliders)) {
+    const input = $(key+'Amount')
+    input.value = wear?.[field] ?? api.defaultWear[field]
+    $(key+'Out').value = input.value+'%'
+    input.disabled = field!=='amount' && wear?.amount===0
+  }
   $('resetWear').disabled = !wear
 }
 function applyWear(settings) {
@@ -239,11 +244,19 @@ function applyWear(settings) {
   api.paper(leaf(),draft)
   showWear()
 }
-$('wearAmount').oninput = e => $('wearOut').value = e.target.value+'%'
-$('wearAmount').onchange = e => applyWear({amount:e.target.valueAsNumber})
+for (const [key,field] of Object.entries(paperSliders)) {
+  const input = $(key+'Amount')
+  input.oninput = () => $(key+'Out').value = input.value+'%'
+  input.onchange = () => applyWear({[field]:input.valueAsNumber})
+}
 on('shuffleWear',()=>{
   const wear = draft.changes[paperKey()]
-  applyWear({variant:(wear?.variant ?? 0)+1,amount:wear?.amount || api.defaultWear})
+  applyWear({variant:id(),amount:wear?.amount || api.defaultWear.amount})
+})
+on('shuffleBook',()=>{
+  endTyping()
+  commit({...draft,paperSeed:id()})
+  rebuild()
 })
 on('resetWear',()=>applyWear(null))
 

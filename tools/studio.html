@@ -100,6 +100,15 @@
           <button id="resetWear" title="Reset paper wear" aria-label="Reset paper wear"><i data-icon="reset"></i></button>
         </div>
         <input id="wearAmount" type="range" min="0" max="100" step="1" aria-label="Paper wear">
+        <div class="paperTones">
+          <label>Yellowing <output id="yellowOut" for="yellowAmount"></output>
+            <input type="range" id="yellowAmount" min="0" max="100" aria-label="Yellowing">
+          </label>
+          <label>Dark stains <output id="darkOut" for="darkAmount"></output>
+            <input type="range" id="darkAmount" min="0" max="100" aria-label="Dark stains">
+          </label>
+        </div>
+        <button id="shuffleBook" title="Redistribute marks throughout the book"><i data-icon="book"></i>Shuffle all pages</button>
       </section>
       <div class="layers">
         <div class="line"><h3>On this page</h3><button id="images" title="Image library"><i data-icon="image"></i>Images</button></div>
@@ -219,7 +228,8 @@
   <h2>Your copy of the codex</h2>
   <p><strong>Opening artwork</strong> — Choose the reference cutouts, the manuscript, or the classic opening. The chapters and their contents stay in place. In the first version, check <strong>Editable lettering</strong> to replace the pictured name with live UnifrakturMaguntia lettering.</p>
   <p><strong>Pages</strong> — Add, duplicate, rename and reorder chapters or pages. Each chapter starts on a left page. The contents and page numbers update automatically.</p>
-  <p><strong>Paper wear</strong> — Choose the left or right page, then adjust the slider for lighter or darker marks. At zero, only the original parchment remains. Shuffle moves the marks on this page. Undo brings the previous pattern back.</p>
+  <p><strong>Paper wear</strong> controls all marks on the selected page. At zero, only the original parchment remains. Adjust <strong>Yellowing</strong> and <strong>Dark stains</strong> separately. Release each slider to see the result.</p>
+  <p><strong>Shuffle</strong> moves the marks on one page. <strong>Shuffle all pages</strong> gives every page a new pattern and preserves its slider settings. Undo brings the previous patterns back.</p>
   <p><strong>Images</strong> — Open Images to retouch an illustration or browse a folder. Eraser lets you remove paper around ink. Restore paints it back. Apply saves only the mask and keeps the original.</p>
   <p><strong>Editing</strong> — Click a line to type, or use the text box. Drag the round handle to move an item and the square to resize it. Use the list to select covered items or restore hidden originals.</p>
   <p><strong>Languages</strong> — Edit each translation with EN and ES. A new line uses the same wording until you translate it. Pictures and styling are shared. Adjust the phone view to override size and position for small screens.</p>

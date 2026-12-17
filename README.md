@@ -2,6 +2,10 @@
 
 Portafolio bilingüe en forma de códice. La primera doble página reúne el ex libris y el índice de capítulos. Las láminas, las fuentes y el sonido se sirven desde el sitio. El libro y el editor también funcionan sin conexión.
 
+## Pergamino de la versión 8
+
+Cada hoja combina motas y pliegues con zonas de color tomadas de cinco escaneos del Cleveland Museum of Art. El pergamino se oscurece en distintos puntos de los cantos y conserva zonas más claras entre las manchas. El lector 3D imprime las muestras debajo de la tinta al preparar la hoja. La vista móvil conserva la misma distribución.
+
 ## Portadas de la versión 7
 
 En la primera doble página del editor, elegí una opción de **Opening artwork**. Al cambiar de portada se conservan los capítulos y el índice. Cada diseño guarda por separado los retoques de sus ilustraciones.
@@ -22,7 +26,7 @@ Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si que
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v7/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v8/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La [versión 7](snapshots/medieval-studio-v7/Medieval-Editor.html) sigue disponible por separado.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -32,9 +36,14 @@ Abrí [Medieval-Editor.html](snapshots/medieval-studio-v7/Medieval-Editor.html) 
 
 ### Ajustar el desgaste del pergamino
 
-Elegí **Left page** o **Right page**. **Paper wear** regula la intensidad de las marcas de esa hoja al soltar el control. Empieza en 60 %. Al llevarlo a cero, queda el pergamino de la versión 5. **Shuffle** redistribuye las marcas y la flecha circular devuelve el patrón y la intensidad iniciales. Podés deshacer los cambios con Ctrl+Z.
+Elegí **Left page** o **Right page**. Los cambios se aplican al soltar cada control.
 
-Las motas y los pliegues provienen de márgenes de manuscritos escaneados y del fondo de la D del índice. Su posición se conserva al mover una ilustración, cambiar de idioma, pasar de página y exportar. Cada hoja nueva recibe su propia distribución.
+- **Paper wear** ajusta el desgaste de la hoja. Empieza en 60 %. Al llevarlo a cero, queda el pergamino de la versión 5.
+- **Yellowing** regula las zonas amarillentas y **Dark stains** los roces oscuros. Si ponés ambos en cero, quedan las motas y los pliegues de la versión 7.
+- **Shuffle** redistribuye las marcas de esa hoja. La flecha circular recupera los valores predeterminados para la hoja en el patrón actual del libro.
+- **Shuffle all pages** genera una nueva distribución para cada hoja del libro y conserva las intensidades elegidas. Con Ctrl+Z recuperás la distribución anterior.
+
+El patrón se conserva al mover una ilustración o una página, cambiar de idioma, guardar una copia y exportar. Cada hoja nueva o duplicada recibe su propia distribución.
 
 ### Retocar una imagen
 
@@ -60,7 +69,7 @@ La portada y el índice permanecen al principio. El índice enlaza a los capítu
 
 **Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
-Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v7.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
+Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v8.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
 
 ## Abrir en local
 
@@ -104,6 +113,7 @@ Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs 
 - [codex.css](codex.css) define la composición en pantalla grande, la adaptación a una columna y los materiales. El diseño usa unidades de contenedor CSS y funciona sin WebGL.
 - [tools/materials.py](tools/materials.py) genera el pergamino, la veta, los bordes, el cuero y la madera a partir de los escaneos originales en alta resolución. Las fuentes que hay que descargar figuran al inicio del archivo.
 - [tools/wear.cjs](tools/wear.cjs) extrae las marcas a partir de los escaneos guardados en la biblioteca local. Con Sharp disponible, ejecutá `node tools/wear.cjs ../Medieval-Assets`. [wear.js](wear.js) distribuye las muestras en el pergamino con la misma posición en la vista plana y en el lector 3D.
+- [tools/patina.cjs](tools/patina.cjs) reconstruye `art/patina.webp` con Sharp. Ejecutá `node tools/patina.cjs ../Medieval-Assets/Pergaminos --fetch` para descargar también los cinco originales de Cleveland. Omití `--fetch` para usar los originales guardados.
 - [tools/surfaces.cjs](tools/surfaces.cjs) prepara la madera y el cuero del lector 3D. Para regenerarlos, instalá Sharp y ejecutá `node tools/surfaces.cjs <carpeta>` con los JPEG de Poly Haven en esa carpeta. Usá los mapas `diff`, `nor_gl` y `rough` de `wood_table_large` a 4K y de `fabric_leather_02` a 4K para color y 2K para los otros dos. Conservá sus nombres originales.
 - [sources.html](sources.html) es el manifiesto de imágenes, tipografías y audio. Incluye autores, enlaces a las reproducciones, licencias y cambios realizados. Conservá los créditos de Wellcome Library, London, el enlace CC BY 4.0 y los avisos de licencia de las fuentes al redistribuir.
 

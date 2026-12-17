@@ -1,5 +1,5 @@
 import { asset } from './assets.js'
-import { paperMarks, paintPaper, wearSheet } from './wear.js'
+import { paperMarks, paintPaper, wearSheet, patinaSheet } from './wear.js'
 // Copies what was put on a laid-out leaf onto three canvases the renderer lights as one surface:
 // colour (ink multiplied over white), height (letters, raised paint and gold over black) and
 // material (skin, ink, paint, gold). The skin and its grain are laid by the renderer at their
@@ -357,6 +357,10 @@ export async function prepare(page) {
   if (page.marks?.length) {
     page.wear = load(wearSheet)
     waits.push(page.wear.ready)
+    if (page.marks.some(m=>m.layer)) {
+      page.patina = load(patinaSheet)
+      waits.push(page.patina.ready)
+    }
   }
   for (const op of page.ops) {
     if (op.k === 'img') {

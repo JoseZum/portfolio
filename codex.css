@@ -313,6 +313,9 @@ body {
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+.vellum .wear:is(.yellow,.dark) {
+  background-image: var(--patina);
+}
 .vellum::after {
   inset: 0;
   border-radius: inherit;
