@@ -675,6 +675,10 @@ export function startBook(env) {
       t.size = [img.naturalWidth, img.naturalHeight]
       t.loaded = true
       wake()
+    }, error => {
+      // Leaving the book can cancel an outstanding decode. A failed material
+      // leaves the readable DOM in place, since materials() stays false.
+      if (document.visibilityState !== 'hidden') console.warn('Could not load', src, error)
     })
     return t
   }

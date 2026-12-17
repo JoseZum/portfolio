@@ -14,7 +14,7 @@ const copy = [
   '.diagram button', 'figcaption', '.transit label',
 ].join(',')
 const faces = {
-  blackletter: 'var(--display)', hand: 'var(--hand)',
+  blackletter: 'var(--display)', hand: 'var(--hand)', fraktur: 'Fraktur, serif',
   body: 'var(--body)', roman: 'Garamond, Georgia, serif',
 }
 
@@ -139,7 +139,9 @@ export function decorate(spread, stageLeaf = null) {
       }
     }
     if (stageLeaf) continue
-    for (const img of ink.querySelectorAll('img')) add(img, 'art')
+    // Keep placements, erasures and replacements separate for each opening.
+    const preset = leaf.classList.contains('illuminated') ? edition.front+'-art' : 'art'
+    for (const img of ink.querySelectorAll('img')) add(img, preset)
     for (const item of edition?.extras || []) {
       if (item.scope !== scope) continue
       const url = item.kind === 'text' && safeLink(edition.changes[item.id]?.url)

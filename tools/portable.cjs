@@ -6,8 +6,14 @@ const root = path.resolve(__dirname, '..')
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 const mime = { woff2: 'font/woff2', webp: 'image/webp', mp3: 'audio/mpeg', txt: 'text/plain;charset=utf-8' }
 const packed = {}
-for (const folder of ['art', 'fonts']) {
+const studio = process.argv.includes('--studio')
+const option = process.argv.find(arg => arg.startsWith('--front='))
+const front = option ? option.slice(8) : studio ? 'classic' : 'manuscript'
+if (!['classic','copy','manuscript'].includes(front)) throw Error('Unknown frontispiece')
+for (const folder of ['art', 'fonts', 'art/opening']) {
   for (const f of fs.readdirSync(path.join(root, folder)).sort()) {
+    if (!studio && folder==='art/opening' &&
+        (front==='classic' || f.startsWith('copy-') !== (front==='copy'))) continue
     const type = mime[path.extname(f).slice(1)]
     if (!type) continue
     const file = folder + '/' + f
@@ -72,18 +78,18 @@ function unpack(files, sources, css, credits) {
 }
 const values = JSON.stringify([packed, modules, read('codex.css'), credits]).replaceAll('<', '\\u003c')
 const result = read('index.html')
+  .replace('<html lang="en">','<html lang="en" data-front="'+front+'">')
   .replace(/<link [^>]+>/g, '')
   .replace(/<script type="module".+<\/script>/, () => '<script type="module">(' + unpack + ')(...' + values + ')</script>')
   .replace(/<p>Open the codex[\s\S]+?<a href="https:\/\/github.com\/JoseZum"/,
     '<p>Enable JavaScript to read the codex.</p><a href="https://github.com/JoseZum"')
-const studio = process.argv.includes('--studio')
-const outfile = process.argv.slice(2).find(arg => arg !== '--studio')
+const outfile = process.argv.slice(2).find(arg => !arg.startsWith('--'))
 const out = path.resolve(outfile || (studio ? '../Entrega/Medieval-Editor.html' : '../Entrega/Medieval.html'))
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c')
 const editor = () => read('tools/studio.html')
   .replace('/*STYLE*/', () => read('tools/studio.css'))
   .replace('/*CODE*/', () => ['studio','organize','retouch','library'].map(name=>read('tools/'+name+'.js')).join('\n'))
-  .replace('/*PROJECT*/', () => encode({id:'codex-v3',changes:{},extras:[],images:{}}))
+  .replace('/*PROJECT*/', () => encode({id:'codex-v3',front,changes:{},extras:[],images:{}}))
   .replace('/*BOOK*/', () => encode(result))
 fs.mkdirSync(path.dirname(out), { recursive: true })
 fs.writeFileSync(out, studio ? editor() : result)

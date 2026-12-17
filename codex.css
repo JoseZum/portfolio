@@ -1410,3 +1410,102 @@ a.addition { color: var(--rubric); text-decoration: underline; text-underline-of
   .addition { font-size: max(5.2cqw,16px); }
   [data-design] #spread [data-piece] { touch-action: pan-y; }
 }
+
+/* Opening plates share the same coordinate system with the off-screen press.
+   The frame and the separate pieces of pigment never include the paper. */
+.plate, .illumination {
+  position: absolute;
+  pointer-events: none;
+}
+.plate { inset: 0; }
+.plate .florets { opacity: .82; }
+.plate .rubric, .plate h1 {
+  pointer-events: auto;
+  position: absolute;
+  margin: 0;
+  color: #23150e;
+  font: 400 10.8cqw/1.03 Fraktur, serif;
+  text-align: center;
+  width: 70%;
+  left: 23.1%;
+  top: 15.1%;
+}
+.plate .rubric {
+  font-size: 5.6cqw;
+  letter-spacing: .09cqw;
+  top: 7.5%;
+  color: var(--rubric);
+}
+.plate h1 span:first-child { font-size: 1em; margin: 0 0 .65cqw; }
+.plate h1 span::first-letter { color: #982918; }
+.illuminated .plate.pictured h1 { display: none; }
+.illuminated .register-vine {
+  left: 4.4%;
+  width: 41.4%;
+  top: 6.2%;
+  height: 84%;
+}
+.illuminated .rete { opacity: .32; }
+.illuminated :is(.copy-orbits,.copy-compass) { opacity: .64; }
+.illuminated .contents {
+  inset: 0;
+  pointer-events: none;
+}
+.illuminated .contents :is(a,h2,.incipit) { pointer-events: auto; }
+.illuminated .incipit {
+  position: absolute;
+  top: 18%;
+  left: 44.3%;
+  padding: 0;
+  font: 400 8.8cqw/1 Fraktur, serif;
+}
+.illuminated .contents h2 {
+  position: absolute;
+  top: 26.1%;
+  left: 44.6%;
+  margin: 0;
+  font-size: 4.8cqw;
+}
+.illuminated .entries {
+  position: absolute;
+  top: 34.5%;
+  margin: 0;
+  left: 30.8%;
+  right: 6.9%;
+}
+.illuminated .entry {
+  font-family: Fraktur, serif;
+  font-size: 5.55cqw;
+  margin-bottom: 1.15cqw;
+}
+.illuminated .entry-title { color: #2d1a0e; }
+.illuminated .entry:is(:hover,:focus-visible) .entry-title { color: var(--rubric); }
+.illuminated .note { font-size: 3.74cqw; }
+.illuminated .contents-turn { left: 34%; bottom: 6.2%; }
+#book[data-reading='plain'] .plate :is(.rubric,h1),
+#book[data-reading='plain'] .illuminated :is(.incipit,.entry) { font-family: var(--display); }
+#book[data-reading='plain'] .illuminated .plate.pictured h1 { display: block; }
+#book[data-reading='plain'] .plate .copy-signature { display: none; }
+@media (min-width:931px) {
+  .illuminated .crowded .entries { top: 33%; }
+  .illuminated .crowded .entry { font-size: 5.08cqw; margin-bottom: 1.1cqw; }
+  .illuminated .crowded .note { font-size: 3.42cqw; }
+  .illuminated .rows-7 .entry { font-size: 4.75cqw; margin-bottom: .64cqw; }
+  .illuminated .rows-7 .note { font-size: 3.12cqw; }
+}
+@media (max-width:930px) {
+  .verso.index.illuminated .ink { padding: 0; height: 142cqw; }
+  .illuminated .plate { inset: 11cqw 0 auto; height: 125.8cqw; }
+  .illuminated .to-index { top: auto; bottom: 1.2cqw; right: 6cqw; }
+  .illuminated .contents { inset: auto; padding: 46cqw 5cqw 37cqw 29cqw; }
+  .illuminated .incipit { top: 22cqw; }
+  .illuminated .contents h2 { top: 33cqw; font-size: 5.6cqw; }
+  .illuminated .entries { position: relative; inset: auto; }
+  .illuminated .entry { font-size: 6.8cqw; margin-bottom: 2.3cqw; min-height: 15cqw; }
+  .illuminated .note { font-size: max(4.9cqw,16px); }
+  .illuminated.copy .contents { padding-left: 33cqw; }
+  .illuminated .copy-capital { top: 9cqw !important; height: 32cqw !important; }
+  .illuminated .letter-d { top: 11cqw !important; height: 27cqw !important; }
+  .illuminated .copy-orbits { height: 35cqw !important; }
+  .illuminated .contents-turn { left: 33%; bottom: 10cqw; }
+}

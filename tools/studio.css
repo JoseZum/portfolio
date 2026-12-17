@@ -232,3 +232,7 @@ dialog::backdrop{background:#1c0e0999}
   #libraryHint{margin:10px 12px}
   #library #filterImages{min-width:100%}
 }
+
+#frontTools {display:block;padding:12px 17px;border-bottom:1px solid var(--line)}
+#liveChoice{display:flex;align-items:center;gap:7px;margin:10px 0 0;font-size:13px}
+#liveChoice input{margin:0;width:16px;height:16px;accent-color:var(--accent)}

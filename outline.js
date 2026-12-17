@@ -1,4 +1,5 @@
 import { names, contents, getPages, art } from './pages.js'
+import { frontStyle, openingArt } from './opening.js'
 
 // A chapter owns ordered leaves. Physical sides and opening numbers are derived, never edit keys.
 export function originalChapters() {
@@ -62,7 +63,7 @@ function menuFor(chapters, key, t) {
   return {entries,pager,style:group.length > 5 ? ' crowded rows-'+group.length : ''}
 }
 
-function body(page, opening, openings, t, key, chapters) {
+function body(page, opening, openings, t, key, chapters, style) {
   const first = page.side === 'left'
   const number = roman(opening.number)
   if (page.source === 'blank') return ''
@@ -71,6 +72,7 @@ function body(page, opening, openings, t, key, chapters) {
     return `<article class="text">${rubric}<h2>${esc(page.title)}</h2><p class="opening">${esc(page.text || '')}</p></article>`
   }
   const menu = !opening.number ? menuFor(chapters,key,t) : null
+  if (menu && style !== 'classic') return openingArt(style,page.side,t,menu)
   let html = getPages(numberOf(page),t,key,number,menu)[first?0:1]
   if (page.source === 'projects' && first) {
     const target = openings.find(o => o.pages.some(p => p.id === (page.partner || 'projects/right'))) ||
@@ -88,15 +90,16 @@ function body(page, opening, openings, t, key, chapters) {
 
 export function openingHTML(openings, index, key, t, chapters) {
   const opening = openings[index]
+  const style = index===0 ? frontStyle() : 'classic'
   return opening.pages.map((page, side) => {
     const n = index * 2 + 1 + side
     const work = projectPage(page) ? (['tee','ufc','album','bank','morpho'].includes(key) ? key : 'tee') : ''
     const scope = work ? workPrefix(page)+work : page.id
-    const content = body(page,opening,openings,t,work || key,chapters)
+    const content = body(page,opening,openings,t,work || key,chapters,style)
     const vine = page.source === 'systems' ? 'bruges' : 'troyes'
-    const ornament = page.side === 'left' ? art(vine,'vine') :
+    const ornament = style !== 'classic' ? '' : page.side === 'left' ? art(vine,'vine') :
       ['paper','blank'].includes(page.source) ? art('sprig','sprig') : ''
-    return `<section class="leaf ${side ? 'recto' : 'verso'} ${page.source} layout-${page.side}"
+    return `<section class="leaf ${side ? 'recto' : 'verso'} ${page.source} layout-${page.side}${style==='classic'?'':' illuminated '+style}"
       data-page="${page.id}" data-scope="${scope}"${work ? ' data-work="'+work+'"' : ''}${page.spare?' data-spare':''}
       aria-label="${t('Page','Página')} ${n}">
       <div class="vellum"></div>

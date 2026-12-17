@@ -1,10 +1,28 @@
 # Medieval · José Fabián Zumbado Ruiz
 
-Portafolio bilingüe en forma de códice. La primera doble página reúne la presentación y un índice de cinco capítulos. El texto es HTML seleccionable. Las láminas y el sonido se sirven desde el sitio, sin CDN ni modelos generativos.
+Portafolio bilingüe en forma de códice. La primera doble página reúne el ex libris y el índice de capítulos. Las láminas, las fuentes y el sonido se sirven desde el sitio. El libro y el editor también funcionan sin conexión.
+
+## Portadas de la versión 7
+
+En la primera doble página del editor, elegí una opción de **Opening artwork**. Al cambiar de portada se conservan los capítulos y el índice. Cada diseño guarda por separado los retoques de sus ilustraciones.
+
+- **I · Reference cutouts** recompone la imagen de referencia suministrada por José Fabián. Las letras originales son una imagen. Activá **Editable lettering** para conservar la ilustración y escribir el nombre en UnifrakturMaguntia.
+- **II · Manuscript** usa recortes históricos y el nombre en dos renglones editables. La escena reúne detalles de distintos manuscritos y grabados. El escudo es una composición decorativa nueva. Las procedencias están en [los créditos](sources.html).
+- **Classic · v6** conserva la portada anterior con la ciudad, la profesión y la presentación.
+
+Al servir el proyecto, abrí [el manuscrito](./), [la versión con recortes](./?front=copy) o [la clásica](./?front=classic). **Save copy** conserva las tres opciones en el editor. **Export site** incluye el juego de ilustraciones de la portada elegida.
+
+### Reconstruir los originales
+
+Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si querés rehacerlos. Los archivos de partida se mantienen fuera del lector.
+
+- `node tools/cut-opening.cjs <referencia.png> <carpeta>` separa los elementos y guarda también las dos mitades originales a resolución nativa. La referencia es una imagen generada suministrada para la primera variante.
+- `node tools/facsimile.cjs <referencia.png> <facsímil.html>` incorpora el PNG íntegro en un visor independiente. Hacé clic para ampliar, usá las flechas para cambiar de mitad y Esc para ver el libro entero.
+- `node tools/illuminate.cjs <patmos.jpg> ../Medieval-Assets` monta la segunda variante con la [reproducción de Méjanes](https://commons.wikimedia.org/wiki/File:Biblioth%C3%A8que_M%C3%A9janes_-_MS_22_-_p025_-_Saint_Jean_%C3%A0_Patmos.jpg) de 1626 × 2066 y los escaneos de la biblioteca local.
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v6/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v7/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La exportación incluye el mismo libro 3D con la mesa y la encuadernación de la versión 4.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -42,7 +60,7 @@ La portada y el índice permanecen al principio. El índice enlaza a los capítu
 
 **Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
-Para reconstruir el editor base, ejecutá `node tools/portable.cjs --studio` desde la raíz. Genera `../Entrega/Medieval-Editor.html`. Podés especificar otra ruta al final del comando para conservar las copias existentes.
+Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v7.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
 
 ## Abrir en local
 

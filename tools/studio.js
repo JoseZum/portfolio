@@ -94,15 +94,23 @@ window.addEventListener('pagehide', () => { if (timer) saveNow() })
 document.addEventListener('visibilitychange', () => { if (document.hidden && timer) saveNow() })
 const id = () => crypto.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2))
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c')
+// Offline editions only carry the displayed opening. Keep both sets of original
+// plates in editable copies so switching and undo still work without a server.
+function readerHTML() {
+  const front=draft.front || 'classic'
+  return source.replace(/,"art\/opening\/([\w-]+)\.webp":\["image\/webp","[^"]+"\]/g,
+    (record,name) => front!=='classic' && name.startsWith('copy-')===(front==='copy') ? record : '')
+}
 function download(editable) {
   const data = encode(editable ? {...draft,id:id()} : draft)
   // These markers occur in the static shell before the inline editor script.
   const after = marker => template.indexOf(marker) + marker.length
   const projectAt = after('id="project">'), bookAt = after('id="source">')
-  const head = source.indexOf('<head>') + 6
+  const html = editable ? source : readerHTML()
+  const head = html.indexOf('<head>') + 6
   const parts = editable
     ? [template.slice(0,projectAt),data,template.slice(projectAt,bookAt),packedBook,template.slice(bookAt)]
-    : [source.slice(0,head),'<script type="application/json" id="codex-edition">',data,'</'+'script>',source.slice(head)]
+    : [html.slice(0,head),'<script type="application/json" id="codex-edition">',data,'</'+'script>',html.slice(head)]
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob(parts, {type:'text/html;charset=utf-8'}))
   a.download = editable ? 'Medieval-Editor.html' : 'index.html'
@@ -239,7 +247,18 @@ on('shuffleWear',()=>{
 })
 on('resetWear',()=>applyWear(null))
 
+$('front').onchange = $('liveType').onchange = () => {
+  endTyping()
+  selected = null
+  commit({...draft,front:$('front').value,liveType:$('liveType').checked})
+  rebuild()
+}
+
 function show() {
+  $('frontTools').hidden = chapter() !== 'index'
+  $('front').value = draft.front || 'classic'
+  $('liveChoice').hidden = draft.front !== 'copy'
+  $('liveType').checked = !!draft.liveType
   const el = piece()
   if (!el || el.style.display === 'none') selected = null
   if (selected) side = el.closest('.verso') ? 'left' : 'right'

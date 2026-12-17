@@ -46,6 +46,15 @@
       <input id="upload" type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif">
     </div>
     <div id="scroll">
+      <div id="frontTools">
+        <label for="front">Opening artwork</label>
+        <select id="front">
+          <option value="copy">I · Reference cutouts</option>
+          <option value="manuscript">II · Manuscript</option>
+          <option value="classic">Classic · v6</option>
+        </select>
+        <label id="liveChoice" hidden><input type="checkbox" id="liveType">Editable lettering</label>
+      </div>
       <div id="welcome">
         <h2>Edit the page</h2>
         <p>Click a line to type. Drag text or pictures to move them. You can also drop a picture onto either page.</p>
@@ -57,7 +66,7 @@
         </div>
         <div id="words">
           <label>Text <span id="language"></span><textarea id="copy" rows="3" spellcheck="false"></textarea></label>
-          <label>Lettering<select id="font"><option value="">Original lettering</option><option value="blackletter">Gothic · Textura</option><option value="hand">Cursive · Aboensis</option><option value="body">Book · Fell English</option><option value="roman">Serif · Garamond</option></select></label>
+          <label>Lettering<select id="font"><option value="">Original lettering</option><option value="fraktur">UnifrakturMaguntia</option><option value="blackletter">Gothic · Textura</option><option value="hand">Cursive · Aboensis</option><option value="body">Book · Fell English</option><option value="roman">Serif · Garamond</option></select></label>
           <div class="swatches" role="group" aria-label="Ink">
             <span>Ink</span>
             <button data-color="" title="Original" aria-label="Original ink"></button>
@@ -208,6 +217,7 @@
 <dialog id="about">
   <form method="dialog"><button aria-label="Close"><i data-icon="close"></i></button></form>
   <h2>Your copy of the codex</h2>
+  <p><strong>Opening artwork</strong> — Choose the reference cutouts, the manuscript, or the classic opening. The chapters and their contents stay in place. In the first version, check <strong>Editable lettering</strong> to replace the pictured name with live UnifrakturMaguntia lettering.</p>
   <p><strong>Pages</strong> — Add, duplicate, rename and reorder chapters or pages. Each chapter starts on a left page. The contents and page numbers update automatically.</p>
   <p><strong>Paper wear</strong> — Choose the left or right page, then adjust the slider for lighter or darker marks. At zero, only the original parchment remains. Shuffle moves the marks on this page. Undo brings the previous pattern back.</p>
   <p><strong>Images</strong> — Open Images to retouch an illustration or browse a folder. Eraser lets you remove paper around ink. Restore paints it back. Apply saves only the mask and keeps the original.</p>

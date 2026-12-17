@@ -12,11 +12,11 @@ async function launch(page, info) {
   await expect(page.locator('#items button').first()).toBeVisible()
   return page.frameLocator('#folio')
 }
-async function download(page, selector, info) {
+async function download(page, selector, info, name) {
   const pending = page.waitForEvent('download')
   await page.locator(selector).click()
   const item = await pending
-  const path = info.outputPath(item.suggestedFilename())
+  const path = info.outputPath(name || item.suggestedFilename())
   await item.saveAs(path)
   return pathToFileURL(path).href
 }
@@ -436,7 +436,10 @@ test('A dragged picture and a line being written leave the 3D leaf alone until t
     window.uploads = 0
     P.texSubImage2D = function (...a) { window.uploads++; return sub.apply(this, a) }
   })
-  const uploads = () => html.evaluate(() => window.uploads)
+  // Re-resolving a locator through a large srcdoc can itself take longer
+  // than the 600 ms typing pause. Sample the live frame directly.
+  const frame = page.mainFrame().childFrames()[0]
+  const uploads = () => frame.evaluate(() => window.uploads)
   const art = f.locator('.recto img[data-piece]').first()
   const before = await art.boundingBox()
   const x = before.x+before.width/2, y = before.y+before.height/2
@@ -468,5 +471,60 @@ test('A dragged picture and a line being written leave the 3D leaf alone until t
   await expect.poll(uploads,{timeout:3000}).toBeGreaterThan(writing)
   await page.locator('#deselect').click()
   await expect(f.locator('[data-lifted]')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('Opening artwork keeps cutouts separate from live type, including offline copies',async({page},info)=>{
+  test.setTimeout(95000)
+  const f = await launch(page,info)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const front=page.locator('#front')
+  await front.selectOption('copy')
+  await expect(f.locator('.copy-signature')).toBeVisible()
+  await expect(f.locator('.copy-shield')).toBeVisible()
+  await expect(f.locator('.copy-lector')).toBeVisible()
+  await page.locator('#liveType').check()
+  await expect(f.locator('.copy-signature')).toHaveCount(0)
+  await expect(f.locator('.plate h1')).toBeVisible()
+  await page.locator('#liveType').uncheck()
+  await f.locator('.copy-shield').click()
+  await page.locator('#size').fill('78')
+  await expect(f.locator('.copy-shield')).toHaveCSS('scale','0.78')
+  const reference=await download(page,'#export',info,'cutouts.html')
+  await front.selectOption('manuscript')
+  const title=f.locator('h1 span').first()
+  await expect(title).toHaveCSS('font-family',/Fraktur/)
+  await expect(f.locator('.castle')).toHaveCSS('scale','none')
+  await page.locator('#undo').click()
+  await expect(f.locator('.copy-shield')).toHaveCSS('scale','0.78')
+  await page.locator('#redo').click()
+  await title.click()
+  await page.locator('#copy').fill('Fabian')
+  await expect(title).toHaveText('Fabian')
+  await page.locator('#font').selectOption('fraktur')
+  await front.selectOption('classic')
+  await expect(f.locator('.panorama')).toBeVisible()
+  await front.selectOption('manuscript')
+  await expect(title).toHaveText('Fabian')
+  const saved=await download(page,'#save',info)
+  const book=await download(page,'#export',info)
+  expect(readFileSync(fileURLToPath(book),'utf8').includes('"art/opening/copy-scribe.webp":')).toBe(false)
+  expect(readFileSync(fileURLToPath(reference),'utf8').includes('"art/opening/patmos.webp":')).toBe(false)
+  await page.goto(saved)
+  await expect(page.locator('#items button').first()).toBeVisible()
+  await expect(front).toHaveValue('manuscript')
+  await expect(title).toHaveText('Fabian')
+  for (const [url,artwork] of [[reference,'.copy-shield'],[book,'.castle']]) {
+    await page.goto(url)
+    await expect(page.locator(artwork)).toBeVisible()
+    await page.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())))
+    await page.locator('.entry').first().click()
+    await expect(page.locator('#book')).toHaveAttribute('data-chapter','author')
+    await page.locator('.bookmark').click()
+    await expect(page.locator(artwork)).toBeVisible()
+    await page.locator('#transcribe').click()
+    await expect(page.locator('h1')).toBeVisible()
+  }
   expect(errors).toEqual([])
 })

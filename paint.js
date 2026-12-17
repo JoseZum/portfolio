@@ -58,7 +58,7 @@ const golden = (c) => Math.abs(c.r - GOLD[0]) + Math.abs(c.g - GOLD[1]) + Math.a
 
 // Raised paint and gold, computed once per illustration from its own pixels.
 // Only the illuminated borders carry shell gold; the woodcuts were coloured with plain washes.
-const GILDED = /\/(troyes|bruges|flourish|sprig|initial-d)\.webp/
+const GILDED = /\/(troyes|bruges|flourish|sprig|initial-d|letter-d|device|orb|evangelist|copy-shield|copy-capital)\.webp/
 function surface(w, h) {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h)
   const canvas = document.createElement('canvas')
@@ -461,6 +461,9 @@ function drawOp(ctx, op, layer) {
       const img = op.entry.img
       if (!img.naturalWidth) break
       const [x, y, w, h] = contain(op, img)
+      // Opaque miniature paint covers earlier pigment. The renderer still
+      // multiplies the complete painting by the parchment, as on the flat leaf.
+      if (op.el.classList.contains('illumination')) ctx.globalCompositeOperation='source-over'
       if (layer === 'albedo') ctx.drawImage(op.entry.picture, x, y, w, h)
       else ctx.drawImage(relief(op.entry)[layer], x, y, w, h)
       break
