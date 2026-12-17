@@ -78,7 +78,7 @@ function unpack(files, sources, css, credits) {
 }
 const values = JSON.stringify([packed, modules, read('codex.css'), credits]).replaceAll('<', '\\u003c')
 const result = read('index.html')
-  .replace('<html lang="en">','<html lang="en" data-front="'+front+'">')
+  .replace('<html lang="en">','<html lang="en" data-front="'+front+'"'+(process.argv.includes('--atlas')?' data-atlas':'')+'>')
   .replace(/<link [^>]+>/g, '')
   .replace(/<script type="module".+<\/script>/, () => '<script type="module">(' + unpack + ')(...' + values + ')</script>')
   .replace(/<p>Open the codex[\s\S]+?<a href="https:\/\/github.com\/JoseZum"/,
@@ -88,7 +88,7 @@ const out = path.resolve(outfile || (studio ? '../Entrega/Medieval-Editor.html' 
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c')
 const editor = () => read('tools/studio.html')
   .replace('/*STYLE*/', () => read('tools/studio.css'))
-  .replace('/*CODE*/', () => ['studio','organize','retouch','library'].map(name=>read('tools/'+name+'.js')).join('\n'))
+  .replace('/*CODE*/', () => ['studio','organize','retouch','library','shields'].map(name=>read('tools/'+name+'.js')).join('\n'))
   .replace('/*PROJECT*/', () => encode({id:'codex-v3',front,changes:{},extras:[],images:{}}))
   .replace('/*BOOK*/', () => encode(result))
 fs.mkdirSync(path.dirname(out), { recursive: true })

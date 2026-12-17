@@ -1,4 +1,5 @@
 import { asset } from './assets.js'
+import { setBearing } from './armorial.js'
 // Reader-side layout, shared by the editor, the public reader and the pre-painted turn faces.
 // Store deltas against the v3 markup, never HTML copied out of a live or editable document.
 const embedded = document.getElementById('codex-edition')
@@ -11,7 +12,7 @@ export function useEdition(next) {
 const copy = [
   'h1 span', 'h2', 'h3', 'p', '.rubric', '.profession', '.incipit', '.number',
   '.entry-title', '.note', '.numeral', '.work-name', '.gloss', '.text a',
-  '.diagram button', 'figcaption', '.transit label',
+  '.diagram button', 'figcaption:not(.bearing > figcaption)', '.transit label',
 ].join(',')
 const faces = {
   blackletter: 'var(--display)', hand: 'var(--hand)', fraktur: 'Fraktur, serif',
@@ -40,7 +41,9 @@ export function positionPiece(el, change, small) {
   } else {
     st.translate = x || y ? `${x}cqw ${y}cqw` : ''
   }
-  if (el.tagName === 'IMG') {
+  if (el.classList.contains('bearing')) {
+    st.setProperty('--bearing-size',size)
+  } else if (el.tagName === 'IMG') {
     st.scale = size !== 1 ? String(size) : ''
     if (change.angle) st.rotate = change.angle+'deg'
   } else {
@@ -63,6 +66,7 @@ const initialMask = () => asset('art/initial-d-mask.webp')
 export function decorate(spread, stageLeaf = null) {
   if (!edition && !composing) {
     for (const el of spread.querySelectorAll('img.initial')) maskPicture(el, initialMask())
+    for (const el of spread.querySelectorAll('.bearing')) setBearing(el)
     return
   }
   const lang = document.documentElement.lang
@@ -82,6 +86,10 @@ export function decorate(spread, stageLeaf = null) {
         el.src.split('/').pop().replace('.webp','') : el.textContent
       const automatic = el.matches('.number,.entry .numeral,.text .rubric')
       if (automatic) el.dataset.automatic = ''
+      if (el.classList.contains('bearing')) {
+        setBearing(el,edit)
+        el.dataset.original = el.textContent
+      }
       if (!automatic && edit.removed) {
         if (el.parentElement.matches('a.external')) el.parentElement.style.display = 'none'
         el.style.display = 'none'
@@ -96,7 +104,7 @@ export function decorate(spread, stageLeaf = null) {
         const base = !image && el.matches('.initial') && edit.mask === undefined
         maskPicture(el, base ? initialMask() : edition?.images[edit.mask])
         if (edit.alt != null) el.alt = edit.alt
-      } else {
+      } else if (!el.classList.contains('bearing')) {
         const str = edit[lang] ?? (key ? edit.en ?? edit.es : undefined)
         if (!automatic && str != null) {
           el.textContent = str
@@ -147,12 +155,14 @@ export function decorate(spread, stageLeaf = null) {
     if (stageLeaf) continue
     // Keep placements, erasures and replacements separate for each opening.
     const preset = leaf.classList.contains('illuminated') ? edition.front+'-art' : 'art'
-    for (const img of ink.querySelectorAll('img')) add(img, preset)
+    for (const img of ink.querySelectorAll('img:not(.bearing > img)')) add(img, preset)
+    for (const shield of ink.querySelectorAll('.bearing')) add(shield,'shield')
     for (const item of edition?.extras || []) {
       if (item.scope !== scope) continue
       const url = item.kind === 'text' && safeLink(edition.changes[item.id]?.url)
-      const el = document.createElement(item.kind === 'image' ? 'img' : url ? 'a' : 'div')
-      el.className = 'addition'
+      const shield = item.kind==='shield'
+      const el = document.createElement(shield ? 'figure' : item.kind === 'image' ? 'img' : url ? 'a' : 'div')
+      el.className = shield ? 'addition bearing' : 'addition'
       if (url) {
         el.href = url
         el.target = '_blank'

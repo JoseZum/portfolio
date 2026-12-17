@@ -34,7 +34,7 @@ test('Illustrated index, keyboard, history and language', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
   await page.keyboard.press('Escape')
   await leaf(page, 'index')
-  await expect(page.locator('.entry')).toHaveCount(5)
+  await expect(page.locator('.entry')).toHaveCount(6)
   await page.locator('a[href="#contact"]').click()
   await expect(page.locator('a[href^="mailto:"]')).toHaveText('josezumbru@gmail.com')
   await page.locator('.next').click()
@@ -123,7 +123,7 @@ test('Responsive page boundaries, legible text and local artwork', async ({ page
     await page.goto('/')
     for (const lang of ['en', 'es']) {
       await page.locator(`button[lang="${lang}"]`).click()
-      for (const id of ['index', 'author', 'projects', 'systems', 'research', 'contact']) {
+      for (const id of ['index', 'author', 'projects', 'systems', 'research', 'armorial', 'contact']) {
         await page.evaluate((id) => (location.hash = id), id)
         await leaf(page, id)
         const issues = await page.evaluate(async () => {
@@ -185,7 +185,7 @@ test('Desktop turns can be interrupted and a mobile swipe goes forward', async (
 })
 
 test('Accessible controls and reading order', async ({ page }) => {
-  for (const id of ['index', 'author', 'projects', 'systems', 'research', 'contact']) {
+  for (const id of ['index', 'author', 'projects', 'systems', 'research', 'armorial', 'contact']) {
     await page.goto('/#' + id)
     await leaf(page, id)
     const result = await new AxeBuilder({ page })

@@ -1,12 +1,21 @@
 import { names, contents, getPages, art } from './pages.js'
 import { frontStyle, openingArt } from './opening.js'
+import { armorialPage, heraldry } from './armorial.js'
 
 // A chapter owns ordered leaves. Physical sides and opening numbers are derived, never edit keys.
 export function originalChapters() {
-  return names.slice(1).map((id,i) => ({
+  const chapters = names.slice(1).map((id,i) => ({
     id, source:id, entry:i, lead:id+'/left',
     pages:['left','right'].map(side => ({id:id+'/'+side, source:id, side})),
   }))
+  if (document.documentElement.hasAttribute('data-atlas')) {
+    const chapter = chapters.find(c=>c.id==='armorial')
+    chapter.pages = heraldry.pages(heraldry.catalogue.map(s=>s.id)).map((page,i)=>({
+      ...page,id:'armorial/'+i,
+    }))
+    chapter.lead = chapter.pages[0].id
+  }
+  return chapters
 }
 export function roman(n) {
   let result = ''
@@ -67,6 +76,7 @@ function body(page, opening, openings, t, key, chapters, style) {
   const first = page.side === 'left'
   const number = roman(opening.number)
   if (page.source === 'blank') return ''
+  if (page.source === 'armorial' && page.symbols) return armorialPage(page.side,page)
   if (page.source === 'paper') {
     const rubric = first ? `<div class="rubric" lang="la">Capitulum ${number}.</div>` : ''
     return `<article class="text">${rubric}<h2>${esc(page.title)}</h2><p class="opening">${esc(page.text || '')}</p></article>`
@@ -92,7 +102,7 @@ export function openingHTML(openings, index, key, t, chapters) {
     const scope = work ? workPrefix(page)+work : page.id
     const content = body(page,opening,openings,t,work || key,chapters,style)
     const vine = page.source === 'systems' ? 'bruges' : 'troyes'
-    const ornament = style !== 'classic' ? '' : page.side === 'left' ? art(vine,'vine') :
+    const ornament = style !== 'classic' || page.source==='armorial' ? '' : page.side === 'left' ? art(vine,'vine') :
       ['paper','blank'].includes(page.source) ? art('sprig','sprig') : ''
     return `<section class="leaf ${side ? 'recto' : 'verso'} ${page.source} layout-${page.side}${style==='classic'?'':' illuminated '+style}"
       data-page="${page.id}" data-scope="${scope}"${work ? ' data-work="'+work+'"' : ''}${page.spare?' data-spare':''}

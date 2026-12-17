@@ -1,6 +1,7 @@
 import { fitContents, contentsLimit, originalChapters, arrange, chapterInfo, entryKey, openingHTML, localize, roman, workPrefix, projectPage } from './outline.js'
 import { edition, composing, decorate, positionPiece, useEdition } from './edition.js'
 import { asset } from './assets.js'
+import { heraldry } from './armorial.js'
 import { defaultWear, dressPaper } from './wear.js'
 import { names, arrow, getPages, explain } from './pages.js'
 import { startInstrument } from './transit.js'
@@ -89,7 +90,8 @@ const editing = () => document.documentElement.hasAttribute('data-design')
 function openHash() {
   const previous = current
   const pages = Array.from(spread.children)
-  const [slug, subpage] = location.hash.slice(1).split('/')
+  const initial = document.documentElement.hasAttribute('data-atlas') ? 'armorial' : 'index'
+  const [slug, subpage] = (location.hash.slice(1) || initial).split('/')
   current = Math.max(0, openings.findIndex(o => o.slug === slug))
   render()
 
@@ -260,7 +262,7 @@ if (composing) {
   // Naming the piece that changed lets the 3D page repaint only around it.
   const changed = (piece) => document.dispatchEvent(new CustomEvent('codex:ink', { detail: piece }))
   window.codexStudio = {
-    defaultWear,
+    defaultWear, heraldry,
     paper(leaf,data) {
       if (chapters !== data.chapters) return this.change(data,true)
       useEdition(data)

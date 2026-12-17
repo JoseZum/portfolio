@@ -18,12 +18,15 @@ const svgs = new WeakMap()
 // Built-in art is shared throughout the book. A bounded cache keeps replaced
 // uploads and successive masks from retaining every past set of relief maps.
 const edited = new Map()
+// Retain the current armorial spread and its neighbours, not the whole atlas.
+const insignia = new Map()
 function load(src, mask) {
-  const cache = mask || src.startsWith('data:') ? edited : images
+  const cache = mask || src.startsWith('data:') ? edited :
+    src.startsWith('blob:') && src.endsWith('.svg') ? insignia : images
   const key = mask ? src+'|'+mask : src
   const cached = cache.get(key)
   if (cached) {
-    if (cache === edited) {
+    if (cache !== images) {
       cache.delete(key)
       cache.set(key,cached)
     }
@@ -46,7 +49,9 @@ function load(src, mask) {
     }).catch(() => {})
   }
   cache.set(key,entry)
-  if (cache === edited && cache.size > 8) cache.delete(cache.keys().next().value)
+  if ((cache === edited && cache.size > 8) || (cache === insignia && cache.size > 56)) {
+    cache.delete(cache.keys().next().value)
+  }
   return entry
 }
 

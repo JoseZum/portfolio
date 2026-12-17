@@ -2,6 +2,16 @@
 
 Portafolio bilingüe en forma de códice. La primera doble página reúne el ex libris y el índice de capítulos. Las láminas, las fuentes y el sonido se sirven desde el sitio. El libro y el editor también funcionan sin conexión.
 
+## Armorial de la versión 11
+
+En el capítulo V, [Armorial](http://127.0.0.1:5174/#armorial), la página izquierda reúne nueve tecnologías del portafolio. La derecha muestra EC2, ECS con Fargate, Lambda, S3, DynamoDB, RDS, Aurora, CloudFront, SageMaker y Bedrock. Activá **Transcripción** para leer las inscripciones en letra de imprenta.
+
+- Elegí un escudo y pulsá **Edit shield**. La inscripción y el dibujo se mueven y cambian de tamaño juntos. El nombre se comparte entre los dos idiomas.
+- Con **Add shield** podés buscar un emblema por nombre o escribir una inscripción sobre un escudo liso con **Solid colour**. **Original colour** recupera la paleta propia del emblema. Con **PNG** descargás el dibujo sin la inscripción, con fondo transparente a 1600 × 1840 píxeles.
+- **Add results as … pages** agrega al capítulo los resultados de la búsqueda, hasta nueve por página. Para consultar las 40 páginas del catálogo por separado, generá una copia con `node tools/portable.cjs --atlas ../Entrega/Armorial-catalogo.html`.
+
+Los vectores están incluidos en `emblems.js`. Para reconstruirlos, descargá el [paquete de AWS de julio de 2026](https://d1.awsstatic.com/onedam/marketing-channels/website/public/shared/architecture-icon-release/Icon-package_07312026.5846e92413caa21490223536cc97f1269e44fa92.zip) y guardalo en `../Medieval-Assets/Armorial/Icon-package_07312026.zip`. En una carpeta de trabajo aparte, ejecutá `npm install --no-save --ignore-scripts fflate simple-icons@16.41.0 classic-icons@npm:simple-icons@13.21.0`. Apuntá `NODE_PATH` a su carpeta `node_modules` y ejecutá `node tools/emblems.cjs ../Medieval-Assets/Armorial/Icon-package_07312026.zip` desde este repositorio.
+
 ## Escudos de la versión 9
 
 En **El autor**, los escudos de GitHub, LinkedIn y correo llevan a los perfiles y la dirección de José Fabián. En el editor, seleccioná cada escudo para moverlo o cambiar su tamaño, descripción y destino en **Link**. En **Preview** podés abrir los enlaces. El sobre usa `mailto:` y abre el programa de correo del visitante.
@@ -32,7 +42,7 @@ Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si que
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v10/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La versión 10 incluye la presentación breve en español e inglés. La [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva el texto anterior.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v11/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La [versión 10](snapshots/medieval-studio-v10/Medieval-Editor.html) conserva el libro antes del Armorial y la [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva la presentación anterior.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -75,7 +85,7 @@ La portada y el índice permanecen al principio. El índice enlaza a los capítu
 
 **Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
-Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v10.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
+Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v11.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
 
 ## Abrir en local
 
@@ -98,6 +108,7 @@ Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs 
 | TEE, UFC Picks, Album Bot, Bank Insight Engine y MorphoChain | [Proyectos](http://127.0.0.1:5174/#projects) · [Abrir Album Bot](http://127.0.0.1:5174/#projects/album) |
 | Recorrido por CSV, Airflow, Spark, Hive y Superset | [Sistemas](http://127.0.0.1:5174/#systems) |
 | ExoMamba y simulador de tránsito | [Investigación](http://127.0.0.1:5174/#research) |
+| Escudos de tecnologías y servicios de AWS | [Armorial](http://127.0.0.1:5174/#armorial) |
 | Correo, perfiles y procedencia de los materiales | [Correspondencia](http://127.0.0.1:5174/#contact) |
 
 - En escritorio con WebGL 2, arrastrá una esquina o el borde exterior de la hoja. Si la soltás antes del centro vuelve a su sitio. La rueda acerca el libro al puntero y permite volver a la vista completa.

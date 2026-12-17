@@ -243,3 +243,50 @@ dialog::backdrop{background:#1c0e0999}
 #frontTools {display:block;padding:12px 17px;border-bottom:1px solid var(--line)}
 #liveChoice{display:flex;align-items:center;gap:7px;margin:10px 0 0;font-size:13px}
 #liveChoice input{margin:0;width:16px;height:16px;accent-color:var(--accent)}
+
+#addShield,#editShield{width:100%;margin-top:7px;color:var(--accent)}
+#shieldMaker{width:min(820px,96vw);max-height:95dvh;padding:20px 22px}
+#shieldMaker h2{font-size:24px}
+#shieldMaker button{width:auto}
+#shieldMaker #applyShield{padding:0 13px}
+#shieldMaker #ownPigment{appearance:none;background:var(--chosen-color);color:transparent;overflow:hidden}
+#shieldMaker #closeShield{width:34px}
+.shieldBody{display:grid;grid-template-columns:220px 1fr;gap:22px;margin:15px 0}
+.shieldDesign,.shieldBrowser{min-width:0}
+#shieldProof{border:1px solid #b49665;border-radius:5px;background:#e4c797 center/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:228px}
+#shieldProof img{height:151px;mix-blend-mode:multiply}
+#shieldProof span{font:24px/1 ShieldHand,Georgia,serif;text-align:center;color:#3c2416;overflow-wrap:anywhere;max-width:95%}
+#pigments{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
+#shieldMaker #pigments>*{min-height:0;width:19px;height:19px;padding:0;border-radius:50%;border:1px solid #39231742;cursor:pointer;margin:0}
+#pigments [aria-pressed=true],#ownPigment.active{outline:1.5px solid #604731;outline-offset:2px}
+#ownPigment::-webkit-color-swatch-wrapper{padding:0}
+#ownPigment::-webkit-color-swatch{border:none;border-radius:50%}
+.shieldBrowser{display:flex;flex-direction:column;gap:9px}
+.shieldBrowser .row>*{margin-top:0;min-width:0}
+#shieldCollection{width:142px}
+#shieldResults{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:97px;height:clamp(213px,39vh,314px);overflow:auto;align-content:start;gap:4px;padding:6px;border:1px solid var(--line);background:#efe7d9;border-radius:6px;scrollbar-width:thin;flex:1 1 auto;min-height:0}
+#shieldMaker #shieldResults button{background:#fffaf1;padding:5px 3px 3px;display:flex;flex-direction:column;justify-content:flex-start;min-width:0;gap:2px;white-space:normal;font-size:11px;line-height:1.16;overflow-wrap:anywhere;overflow:hidden}
+#shieldResults img{height:46px;flex:none}
+#shieldMaker #shieldResults button:hover,#shieldMaker #shieldResults button[aria-pressed=true]{border-color:var(--accent);background:#f1ddbb}
+#shieldResults p{grid-column:1/-1;padding:12px}
+#shieldMaker #addShieldPages{font-size:12px;color:var(--accent);min-height:30px;padding:0 5px}
+.shieldBottom{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:12px}
+#numShields,#shieldChoice{font-size:12px;color:#6f5a43}
+@media(max-width:730px){
+  .insert{flex-wrap:wrap}
+  #addShield{margin-top:0;height:30px;min-height:30px}
+  #shieldMaker{padding:12px 14px}
+  .shieldBody{grid-template-columns:1fr;gap:13px;margin:10px 0 4px}
+  .shieldDesign{display:grid;grid-template-columns:30% 1fr;column-gap:12px}
+  #shieldProof{grid-row:1/5;height:180px;gap:4px}
+  #shieldProof img{height:83px;max-width:95%}
+  #shieldProof span{font-size:16px}
+  .shieldDesign label{margin-top:0}
+  #shieldResults{grid-template-columns:repeat(4,minmax(0,1fr));height:clamp(152px,32dvh,300px);flex:none}
+  #shieldMaker input:not(#ownPigment){font-size:16px}
+  #shieldMaker #pigments>*{width:16px;height:16px}
+  .shieldDesign button{padding:0 4px}
+}
+
+#shieldMaker #brandPigment{width:100%;min-height:28px;margin-top:8px}
+#shieldMaker #brandPigment[aria-pressed=true],#shieldMaker #plainShield[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#f1ddbb}

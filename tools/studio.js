@@ -13,6 +13,7 @@ let doc, win, api, selected = null, side = 'left', guide, reading = false
 let pen = null, uploadFor, fitRequest, rendering = false
 const past = [], future = []
 const iconPaths = {
+  shield:'M4 3h16v9q0 6-8 10-8-4-8-10z',
   shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.7 0 3-1.4 4-3m4-6c1.1-1.7 2.4-3 4-3h3m-3-3 3 3-3 3',
   eraser:'M4 14l9-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-4-4a2 2 0 0 1 0-3ZM9 9l8 8m-6 4h10',
   move:'M2 12h20m-3-3 3 3-3 3M5 9l-3 3 3 3M12 2v20m-3-3 3 3 3-3M9 5l3-3 3 3',
@@ -283,20 +284,21 @@ function show() {
   $('welcome').hidden = !!selected
   showWear()
   if (selected) {
-    const photo = isPhoto(el)
+    const photo = isPhoto(el), shield = el.classList.contains('bearing')
     const numbered = el.hasAttribute('data-automatic')
     $('copy').readOnly = numbered
     $('remove').disabled = numbered
     $('copy').title = numbered ? 'Numbered automatically' : ''
-    $('kind').textContent = photo ? 'Image' : 'Text'
+    $('kind').textContent = shield ? 'Shield' : photo ? 'Image' : 'Text'
     $('moveAcross').hidden = !selected.startsWith('add-')
     $('moveAcross').textContent = side === 'left' ? 'Move to right page' : 'Move to left page'
-    $('words').hidden = photo
+    $('words').hidden = photo || shield
+    $('editShield').hidden = !shield
     $('picture').hidden = !photo
     $('language').textContent = language
     const anchor = el.closest('a')
     const canLink = anchor && !anchor.href.startsWith('blob:') && !anchor.getAttribute('href').startsWith('#')
-    $('urlField').hidden = !canLink && (photo || !el.classList.contains('addition'))
+    $('urlField').hidden = !canLink && (photo || shield || !el.classList.contains('addition'))
     if (document.activeElement !== $('url')) $('url').value = canLink ? anchor.href : ''
     if (!photo) {
       if (document.activeElement !== $('copy')) $('copy').value = el.textContent
@@ -323,13 +325,14 @@ function list() {
   for (const el of pieces()) {
     const button = document.createElement('button')
     const text = document.createElement('span')
-    if (isPhoto(el)) {
+    if (isPhoto(el) || el.classList.contains('bearing')) {
       const thumbnail = document.createElement('img')
-      thumbnail.src = el.src
+      thumbnail.src = isPhoto(el) ? el.src : el.querySelector('img')?.src || ''
       if (el.dataset.mask) thumbnail.style.mask = `url("${el.dataset.mask}") center / contain no-repeat`
       thumbnail.alt = ''
       button.append(thumbnail)
-      text.textContent = el.alt || (recordFor(el).image ? 'Added image' : el.dataset.original)
+      text.textContent = isPhoto(el) ? el.alt || (recordFor(el).image ? 'Added image' : el.dataset.original)
+        : el.textContent || el.dataset.original || 'Shield'
     } else {
       const type = document.createElement('i')
       type.innerHTML = icon('type')
@@ -583,8 +586,8 @@ on('deselect', () => choose(null))
 on('reset', () => {
   const changes = {...draft.changes}
   if (selected.startsWith('add-')) {
-    const {en,es,image,alt,url} = record()
-    changes[selected] = {en,es,image,alt,url}
+    const {en,es,image,alt,url,symbol,pigment,label,form} = record()
+    changes[selected] = {en,es,image,alt,url,symbol,pigment,label,form}
   } else {
     delete changes[selected]
     const other = titleTwin(selected)
@@ -608,7 +611,7 @@ function removePiece() {
 }
 on('remove', removePiece)
 function typeAt(el, x, y, all = false) {
-  if (isPhoto(el) || el.hasAttribute('data-automatic')) return
+  if (isPhoto(el) || el.classList.contains('bearing') || el.hasAttribute('data-automatic')) return
   el.setAttribute('contenteditable','plaintext-only')
   el.setAttribute('spellcheck','false')
   api.lift(el)
@@ -689,7 +692,7 @@ function pointerUp(e) {
 }
 function keys(e) {
   if (e.key === 'Escape' && reading) { e.preventDefault();setReading(false);return }
-  if (reading || $('about').open || $('naming').open || $('retouch').open || $('library').open) return
+  if (reading || $('about').open || $('naming').open || $('retouch').open || $('library').open || $('shieldMaker').open) return
   if ($('organizer').open && !e.ctrlKey && !e.metaKey) return
   const cmd = e.ctrlKey || e.metaKey
   if (cmd && ['z','y','s'].includes(e.key.toLowerCase())) {

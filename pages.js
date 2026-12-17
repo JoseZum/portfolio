@@ -1,7 +1,8 @@
 import { asset } from './assets.js'
 import { instrument } from './transit.js'
+import { armorialPage } from './armorial.js'
 
-export const names = ['index', 'author', 'projects', 'systems', 'research', 'contact']
+export const names = ['index', 'author', 'projects', 'systems', 'research', 'armorial', 'contact']
 export const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 export const art = (name, cls = '') => `<img class="${cls}" src="${asset(`art/${name}.webp`)}" alt="" draggable="false">`
 
@@ -28,6 +29,7 @@ export function contents(t) {
       t('Research', 'Investigación'),
       t('Exoplanets and a transit experiment', 'Exoplanetas y un experimento'),
     ],
+    ['arms', 'Armorial', t('Tools and cloud services', 'Herramientas y servicios en la nube')],
     ['falcon', t('Correspondence', 'Correspondencia'), t('Contact and colophon', 'Contacto y colofón')],
   ]
 }
@@ -278,14 +280,16 @@ function contact(t) {
 
 export function getPages(chapter, t, key, number, menu) {
   if (!chapter) return index(t, menu)
-  const [left, right] = [author, projects, systems, research, contact][chapter - 1](t, key)
-  const label = [
-    t('The Author', 'El autor'),
-    t('Selected Works', 'Proyectos'),
-    t('An order’s journey', 'El viaje de un pedido'),
-    'ExoMamba',
-    t('Correspondence', 'Correspondencia'),
-  ][chapter - 1]
+  const source = names[chapter]
+  if (source === 'armorial') return [armorialPage('left'),armorialPage('right')]
+  const [left, right] = {author,projects,systems,research,contact}[source](t,key)
+  const label = {
+    author: t('The Author', 'El autor'),
+    projects: t('Selected Works', 'Proyectos'),
+    systems: t('An order’s journey', 'El viaje de un pedido'),
+    research: 'ExoMamba',
+    contact: t('Correspondence', 'Correspondencia'),
+  }[source]
   return [
     `<article class="text">
        <div class="rubric" lang="la">Capitulum ${number}.</div>

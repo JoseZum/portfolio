@@ -43,6 +43,7 @@
         <button id="addText" class="border"><i data-icon="type"></i>Add text</button>
         <button id="addImage" class="border"><i data-icon="image"></i>Add image</button>
       </div>
+      <button id="addShield" class="border"><i data-icon="shield"></i>Add shield</button>
       <input id="upload" type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif">
     </div>
     <div id="scroll">
@@ -64,6 +65,7 @@
           <h2 id="kind">Text</h2>
           <button id="deselect" aria-label="Deselect"><i data-icon="close"></i></button>
         </div>
+        <button id="editShield" class="border" hidden><i data-icon="shield"></i>Edit shield</button>
         <div id="words">
           <label>Text <span id="language"></span><textarea id="copy" rows="3" spellcheck="false"></textarea></label>
           <label>Lettering<select id="font"><option value="">Original lettering</option><option value="fraktur">UnifrakturMaguntia</option><option value="blackletter">Gothic · Textura</option><option value="hand">Cursive · Aboensis</option><option value="body">Book · Fell English</option><option value="roman">Serif · Garamond</option></select></label>
@@ -223,11 +225,48 @@
   <p id="libraryHint"></p>
   <div id="gallery"></div>
 </dialog>
+<dialog id="shieldMaker" aria-labelledby="shieldTitle">
+  <div class="line">
+    <h2 id="shieldTitle">Add shield</h2>
+    <button id="closeShield" aria-label="Close shield editor"><i data-icon="close"></i></button>
+  </div>
+  <div class="shieldBody">
+    <div class="shieldDesign">
+      <div id="shieldProof"><span></span><img alt=""></div>
+      <label>Inscription<input id="shieldName" maxlength="42" autocomplete="off" placeholder="Leave blank for no label"></label>
+      <button id="brandPigment" class="border">Original colour</button>
+      <div id="pigments" role="group" aria-label="Shield colour">
+        <input type="color" id="ownPigment" aria-label="Custom colour" title="Custom colour">
+      </div>
+      <div class="row">
+        <button id="plainShield" class="border">Solid colour</button>
+        <button id="shieldPNG" class="border"><i data-icon="download"></i>PNG</button>
+      </div>
+    </div>
+    <div class="shieldBrowser">
+      <div class="row">
+        <input id="findShield" type="search" aria-label="Search emblems" placeholder="Search S3, Python, EC2…" autocomplete="off">
+        <select id="shieldCollection" aria-label="Emblem collection">
+          <option value="">All emblems</option><option value="aws">AWS</option><option value="tools">Technologies</option>
+        </select>
+      </div>
+      <div id="shieldResults" role="group" aria-label="Emblems"></div>
+      <div class="line"><span id="numShields" role="status"></span>
+        <button id="addShieldPages" title="Append the search results to the Armorial chapter"></button>
+      </div>
+    </div>
+  </div>
+  <div class="shieldBottom">
+    <span id="shieldChoice"></span>
+    <button id="applyShield" class="primary">Add shield</button>
+  </div>
+</dialog>
 <dialog id="about">
   <form method="dialog"><button aria-label="Close"><i data-icon="close"></i></button></form>
   <h2>Your copy of the codex</h2>
   <p><strong>Opening artwork</strong> — Choose the reference cutouts, the manuscript, or the classic opening. The chapters and their contents stay in place. In the first version, check <strong>Editable lettering</strong> to replace the pictured name with live UnifrakturMaguntia lettering.</p>
   <p><strong>Pages</strong> — Add, duplicate, rename and reorder chapters or pages. Each chapter starts on a left page. The contents and page numbers update automatically.</p>
+  <p><strong>Add shield</strong> opens the armorial. Search for a symbol or select Solid colour. Set the inscription and pigment, then place the shield. Select it again to edit or download the artwork as a transparent PNG. The inscription moves with the shield. You can also append all matching emblems to the Armorial chapter, nine to a page.</p>
   <p><strong>Paper wear</strong> controls all marks on the selected page. At zero, only the original parchment remains. Adjust <strong>Yellowing</strong> and <strong>Dark stains</strong> separately. Release each slider to see the result.</p>
   <p><strong>Shuffle</strong> moves the marks on one page. <strong>Shuffle all pages</strong> gives every page a new pattern and preserves its slider settings. Undo brings the previous patterns back.</p>
   <p><strong>Images</strong> — Open Images to retouch an illustration or browse a folder. Eraser lets you remove paper around ink. Restore paints it back. Apply saves only the mask and keeps the original.</p>
