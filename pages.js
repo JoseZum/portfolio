@@ -44,9 +44,10 @@ function shield(name, label, url) {
 
 function author(t) {
   return [
-    `<p class="opening">${t('My name is José Fabián Zumbado Ruiz. I study Computer Engineering at the Tecnológico de Costa Rica.', 'Soy José Fabián Zumbado Ruiz. Estudio Ingeniería en Computación en el Tecnológico de Costa Rica.')}</p>
-    <p>${t('I usually start with a question about the data. How can an election check who voted and still keep a ballot secret? What does a telescope record when a planet crosses a star?', 'Suelo empezar con una pregunta sobre los datos. ¿Cómo comprobar quién votó y mantener el voto en secreto? ¿Qué registra un telescopio cuando un planeta pasa frente a una estrella?')}</p>
-    <p>${t('Those questions led me to two very different projects in this book.', 'De esas preguntas nacieron dos proyectos muy distintos de este libro.')}</p>
+    `<p class="opening">José Fabián Zumbado Ruiz.</p>
+    <p>Costa Rica, 2006.</p>
+    <p>${t('I make software, I like castles, and I start too many projects.', 'Hago software, me gustan los castillos y empiezo demasiados proyectos.')}</p>
+    <p>${t('This book is one of them.', 'Este libro es uno de ellos.')}</p>
     <div class="shields">
       ${shield('github','GitHub',github)}
       ${shield('linkedin','LinkedIn',linkedin)}

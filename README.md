@@ -32,7 +32,7 @@ Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si que
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v9/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. Las versiones [7](snapshots/medieval-studio-v7/Medieval-Editor.html) y [8](snapshots/medieval-studio-v8/Medieval-Editor.html) siguen disponibles por separado.
+Abrí [Medieval-Editor.html](snapshots/medieval-studio-v10/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La versión 10 incluye la presentación breve en español e inglés. La [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva el texto anterior.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -75,7 +75,7 @@ La portada y el índice permanecen al principio. El índice enlaza a los capítu
 
 **Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
-Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v9.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
+Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v10.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
 
 ## Abrir en local
 

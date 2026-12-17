@@ -697,11 +697,16 @@ h2 { font-size: 8.6cqw; }
   margin: 0.8cqw 0.7cqw 0 0;
   color: var(--rubric);
 }
+.author .text .opening { margin-bottom: .4cqw; }
+.author .text .opening + p { margin-bottom: 4.5cqw; }
+@media (min-width: 931px) {
+  .author.layout-left .text p { font-size: 4cqw; }
+}
 .shields {
   display: flex;
   justify-content: center;
   gap: 3.1cqw;
-  margin-top: 4.5cqw;
+  margin-top: 8cqw;
 }
 .text .shields a {
   text-decoration: none;
