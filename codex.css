@@ -1616,3 +1616,90 @@ a.addition { color: var(--rubric); text-decoration: underline; text-underline-of
     height: calc(19.435cqw * var(--bearing-size));
   }
 }
+
+/* Charts of the systems (mappae.js). One drawing spans both leaves of an opening. */
+.mappa {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  font: 400 2cqw/1.15 var(--body);
+}
+.mappa-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mappa :is(img, p, h2) {
+  position: absolute;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  white-space: nowrap;
+}
+.mappa .mappa-crest {
+  width: 5.4%;
+  transform: translate(0, -50%);
+}
+.mappa .mappa-crest.to-left { transform: translate(-100%, -50%); }
+.mappa-title {
+  font: 400 5.6cqw/1 var(--display);
+  color: var(--rubric);
+}
+.mappa-work {
+  font: 600 2.6cqw/1 Capitals, serif;
+  letter-spacing: .16em;
+}
+.mappa .mappa-sub {
+  width: 40cqw;
+  white-space: normal;
+  font-style: italic;
+  font-size: 2cqw;
+}
+.mappa-realm {
+  font: 600 2.75cqw/1 Capitals, serif;
+  letter-spacing: .3em;
+  color: #5b2a1b;
+}
+.mappa-realm-sub {
+  font-style: italic;
+  font-size: 2.1cqw;
+  color: #6c4a31;
+}
+.mappa-sea {
+  font-style: italic;
+  font-size: 2.9cqw;
+  line-height: 1.3;
+  letter-spacing: .22em;
+  color: #3f5f5d;
+}
+.mappa-place { font-size: 2.55cqw; }
+.mappa-place.latin {
+  font: 400 2.9cqw/1 var(--hand);
+  color: var(--rubric);
+}
+.mappa .mappa-note {
+  width: 25cqw;
+  white-space: normal;
+  text-wrap: balance;
+  font-style: italic;
+  font-size: 1.9cqw;
+  color: #4b3427;
+}
+.mappa-route {
+  font: 600 1.6cqw/1 Capitals, serif;
+  letter-spacing: .05em;
+  color: var(--rubric);
+}
+.mappa .mappa-key {
+  transform: translate(0, -50%);
+  text-align: left;
+  font-style: italic;
+  font-size: 1.8cqw;
+  color: #4b3427;
+}
+.mappa .mappa-key.lead {
+  font-style: normal;
+  color: var(--rubric);
+}
+.text .map-link { font-style: italic; }

@@ -42,7 +42,7 @@ Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si que
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-studio-v11/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. La [versión 10](snapshots/medieval-studio-v10/Medieval-Editor.html) conserva el libro antes del Armorial y la [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva la presentación anterior.
+Abrí [Medieval-Editor.html](snapshots/medieval-mapas-v1/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. Esta versión agrega los mapas de TEE Voting y UFC Picks; la [versión 11](snapshots/medieval-studio-v11/Medieval-Editor.html) conserva el libro sin ellos, la [versión 10](snapshots/medieval-studio-v10/Medieval-Editor.html) conserva el libro antes del Armorial y la [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva la presentación anterior.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -106,6 +106,7 @@ Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs 
 | Portada abierta e índice | [Inicio](http://127.0.0.1:5174/#index) |
 | Presentación y artículos | [El autor](http://127.0.0.1:5174/#author) |
 | TEE, UFC Picks, Album Bot, Bank Insight Engine y MorphoChain | [Proyectos](http://127.0.0.1:5174/#projects) · [Abrir Album Bot](http://127.0.0.1:5174/#projects/album) |
+| Arquitectura de TEE Voting y UFC Picks como mapas medievales | [Mapa del TEE](http://127.0.0.1:5174/#projects-folio-3) · [Mapa de UFC Picks](http://127.0.0.1:5174/#projects-folio-5) |
 | Recorrido por CSV, Airflow, Spark, Hive y Superset | [Sistemas](http://127.0.0.1:5174/#systems) |
 | ExoMamba y simulador de tránsito | [Investigación](http://127.0.0.1:5174/#research) |
 | Escudos de tecnologías y servicios de AWS | [Armorial](http://127.0.0.1:5174/#armorial) |
@@ -123,6 +124,7 @@ Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs 
 
 - [pages.js](pages.js) contiene textos en inglés y español, enlaces, capítulos y las cinco fases del diagrama. El contenido procede de los portafolios existentes, [el perfil de José](https://github.com/JoseZum) y los repositorios enlazados en cada capítulo.
 - [reader.js](reader.js) mantiene la navegación, el foco, el idioma y las interacciones.
+- [mappae.js](mappae.js) dibuja la arquitectura de TEE Voting y UFC Picks como dos mapas a doble página. Cada plataforma es un reino, cada servicio una villa o un castillo, y cada llamada un camino o una ruta marítima con su protocolo. Las costas, la rosa de los vientos y los edificios se trazan en SVG. Los escudos salen del Armorial. Las criaturas y los barcos son grabados de Gessner, Mellan y la *Crónica de Núremberg*. Cada mapa se abre con «Mapa del sistema» desde su proyecto o con Siguiente desde la lista de obras.
 - [book3d.js](book3d.js) construye la mesa, el cuero, los cuadernillos, la cinta y las hojas en WebGL 2. El pliegue se calcula a partir del punto sujeto y de las dos puntas de la costura. La luz se filtra según la distancia entre las hojas. La cinta sigue la curvatura del pergamino, se recoge al girar una hoja y vuelve a caer cuando la soltás.
 - [paint.js](paint.js) convierte la composición del navegador en mapas de color, relieve y material. Conserva las dos caras de la hoja. Solo pinta la tinta, la pintura y el oro: el shader pone debajo el pergamino y su veta a resolución completa. La doble página abierta se pinta a 1,5 veces la resolución de las vecinas para leerla de cerca. El HTML proyectado sobre el libro mantiene el foco, la selección y los controles nativos.
 - [turn.js](turn.js) da movimiento a la hoja móvil y, en escritorio sin WebGL, calcula la curvatura de una hoja temporal mediante nueve franjas con perspectiva CSS. La nueva doble página queda disponible desde el inicio del giro. Las franjas son inertes y se descartan al terminar o al navegar otra vez.

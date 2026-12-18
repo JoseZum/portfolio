@@ -1,6 +1,7 @@
 import { names, contents, getPages, art } from './pages.js'
 import { frontStyle, openingArt } from './opening.js'
 import { armorialPage, heraldry } from './armorial.js'
+import { mapLeaf, mapSummary } from './mappae.js'
 
 // A chapter owns ordered leaves. Physical sides and opening numbers are derived, never edit keys.
 export function originalChapters() {
@@ -8,6 +9,11 @@ export function originalChapters() {
     id, source:id, entry:i, lead:id+'/left',
     pages:['left','right'].map(side => ({id:id+'/'+side, source:id, side})),
   }))
+  // A chart of each larger system follows the list of works.
+  const works = chapters.find(c => c.id === 'projects')
+  for (const map of ['tee', 'ufc']) {
+    for (const side of ['left', 'right']) works.pages.push({ id: 'projects/map-'+map+'-'+side, source: 'projects', map, side })
+  }
   if (document.documentElement.hasAttribute('data-atlas')) {
     const chapter = chapters.find(c=>c.id==='armorial')
     chapter.pages = heraldry.pages(heraldry.catalogue.map(s=>s.id)).map((page,i)=>({
@@ -26,7 +32,7 @@ export function roman(n) {
 }
 const esc = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const entryKey = (ch, field = 'entry-title') => 'index/right:'+field+':'+ch.entry
-export const projectPage = p => p.source === 'projects' && p.side === 'right'
+export const projectPage = p => p.source === 'projects' && p.side === 'right' && !p.map
 export const workPrefix = p => p.id === 'projects/right' ? 'projects/' : p.id+'/'
 const numberOf = p => names.indexOf(p.source)
 const front = ['left','right'].map(side => ({id:'index/'+side,source:'index',side}))
@@ -77,6 +83,7 @@ function body(page, opening, openings, t, key, chapters, style) {
   const number = roman(opening.number)
   if (page.source === 'blank') return ''
   if (page.source === 'armorial' && page.symbols) return armorialPage(page.side,page)
+  if (page.map) return mapLeaf(page.map, page.side, t, first ? mapSummary(page.map, t) : '')
   if (page.source === 'paper') {
     const rubric = first ? `<div class="rubric" lang="la">Capitulum ${number}.</div>` : ''
     return `<article class="text">${rubric}<h2>${esc(page.title)}</h2><p class="opening">${esc(page.text || '')}</p></article>`
@@ -90,6 +97,10 @@ function body(page, opening, openings, t, key, chapters, style) {
     if (target) html = html.replaceAll('href="#projects/',`href="#${target.slug}/`)
     else html = html.replace(/href="#projects\/[a-z]+"/g,'aria-disabled="true"')
   }
+  html = html.replace(/href="#map\/([a-z]+)"/g, (_, map) => {
+    const chart = openings.find(o => o.pages.some(p => p.map === map))
+    return chart ? 'href="#'+chart.slug+'"' : 'aria-disabled="true"'
+  })
   return html
 }
 
@@ -102,7 +113,7 @@ export function openingHTML(openings, index, key, t, chapters) {
     const scope = work ? workPrefix(page)+work : page.id
     const content = body(page,opening,openings,t,work || key,chapters,style)
     const vine = page.source === 'systems' ? 'bruges' : 'troyes'
-    const ornament = style !== 'classic' || page.source==='armorial' ? '' : page.side === 'left' ? art(vine,'vine') :
+    const ornament = style !== 'classic' || page.source==='armorial' || page.map ? '' : page.side === 'left' ? art(vine,'vine') :
       ['paper','blank'].includes(page.source) ? art('sprig','sprig') : ''
     return `<section class="leaf ${side ? 'recto' : 'verso'} ${page.source} layout-${page.side}${style==='classic'?'':' illuminated '+style}"
       data-page="${page.id}" data-scope="${scope}"${work ? ' data-work="'+work+'"' : ''}${page.spare?' data-spare':''}

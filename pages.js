@@ -14,6 +14,7 @@ const link = (url, text) =>
   `<a class="external" href="${url}" target="_blank" rel="noopener noreferrer">${text} <span aria-hidden="true">↗</span></a>`
 const github = 'https://github.com/JoseZum/'
 const repo = (slug, label) => link(github + slug, label)
+const chart = (map, t) => `<a class="map-link" href="#map/${map}">${t('Map of the system', 'Mapa del sistema')} <span aria-hidden="true">☞</span></a>`
 
 export function contents(t) {
   return [
@@ -78,7 +79,7 @@ function projects(t, key) {
         'The system checks voter eligibility, accepts anonymous ballots and requires custodians to authorize the count. I worked on those flows and the audit trail.',
         'El sistema valida el padrón, recibe votos anónimos y exige autorización de los custodios para el escrutinio. Trabajé en esos flujos y en la bitácora de auditoría.',
       ),
-      [repo('sistema-electoral-frontend', 'Frontend'), repo('sistema-electoral-backend', 'Backend')],
+      [repo('sistema-electoral-frontend', 'Frontend'), repo('sistema-electoral-backend', 'Backend'), chart('tee', t)],
     ],
     [
       'ufc',
@@ -96,6 +97,7 @@ function projects(t, key) {
         repo('ufc-picks-frontend', 'Web'),
         repo('ufc-picks-backend', 'API'),
         repo('ufc-picks-scraper', 'Scraper'),
+        chart('ufc', t),
       ],
     ],
     [

@@ -87,6 +87,20 @@ test('Project deep links, order diagram and real transit calculations', async ({
     await expect(entry).toHaveAttribute('aria-current', 'true')
     await expect(page.locator('#detail a').first()).toHaveAttribute('href', /^https:\/\/github.com/)
   }
+  // The two larger systems follow the list as charts, each reached from its own project too.
+  const opening = slug => expect(page.locator('#book')).toHaveAttribute('data-opening', slug)
+  await page.locator('a[href="#projects/ufc"]').click()
+  await page.locator('#detail .map-link').click()
+  await opening('projects-folio-5')
+  await expect(page.locator('.mappa-ufc[aria-label]')).toHaveAttribute('aria-label', /FastAPI service on Render/)
+  await expect(page.locator('.mappa-ufc .mappa-realm')).toContainText(['Regnum Vercellæ', 'Amazonia', 'Mons Atlas'])
+  await page.goBack()
+  await page.locator('.next').click()
+  await opening('projects-folio-3')
+  await expect(page.locator('.mappa-tee .mappa-place')).toContainText(['Next.js', 'Express', 'PostgreSQL'])
+  await expect(page.locator('.mappa-tee img.mappa-crest')).toHaveCount(5)
+  await page.locator('.next').click()
+  await opening('projects-folio-5')
   await page.locator('.next').click()
   await leaf(page, 'systems')
   for (let i = 0; i < 5; i++) {
