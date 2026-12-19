@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><base href="/medieval/" />
+    <!-- jose-zumbado.com serves the book at /medieval and drops trailing slashes. Restore the slash so relative URLs and #links resolve inside /medieval/. The published copy also carries <base href="/medieval/"> for the preload scanner. -->
+    <script>if (location.pathname === '/medieval') history.replaceState(null, '', '/medieval/' + location.search + location.hash)</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#271510" />
+    <meta
+      name="description"
+      content="José Fabián Zumbado Ruiz, data engineer in Costa Rica. An illuminated codex of software, data systems and exoplanet research."
+    />
+    <title>José Fabián Zumbado Ruiz · Codex</title>
+    <link rel="icon" href="art/eclipse.webp" />
+    <link rel="preload" href="fonts/unifrakturmaguntia.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/missaali.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/aboensis.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="art/vellum-verso.webp" as="image" />
+    <link rel="preload" href="fonts/eb-garamond.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="codex.css" />
+    <script type="module" src="reader.js"></script>
+  </head>
+  <body>
+    <main id="book">
+      <article class="fallback">
+        <h1>José Fabián Zumbado Ruiz</h1>
+        <p>Data Engineer · Costa Rica</p>
+        <p>Open the codex with JavaScript over HTTP, or explore the original portfolio.</p>
+        <a href="../software/">Software</a> · <a href="../ai/">Machine learning</a> ·
+        <a href="https://github.com/JoseZum">GitHub</a> · <a href="mailto:josezumbru@gmail.com">Email</a>
+      </article>
+      <div class="binding" aria-hidden="true"></div>
+      <div id="spread"></div>
+      <aside id="tools"></aside>
+    </main>
+    <div class="sr-only" role="status" id="announcement"></div>
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute">
+      <!-- Light for every relief comes from the lamp, upper left. -->
+      <filter id="deckle" x="-3%" y="-3%" width="106%" height="106%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.022 0.018" numOctaves="4" seed="1403" />
+        <feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="skin" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.022 0.018" numOctaves="4" seed="1403" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G" result="page" />
+        <feColorMatrix in="page" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .33 .33 .33 0 0" result="grain" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.0045 0.006" numOctaves="2" seed="7" result="waves" />
+        <feColorMatrix in="waves" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0" result="cockle" />
+        <feComposite in="grain" in2="cockle" operator="arithmetic" k2=".14" k3=".86" result="height" />
+        <feDiffuseLighting in="height" surfaceScale="9" diffuseConstant="1.3" lighting-color="#fff6e6" result="light">
+          <feDistantLight azimuth="225" elevation="50" />
+        </feDiffuseLighting>
+        <feComposite in="light" in2="page" operator="arithmetic" k1="1" />
+      </filter>
+      <filter id="hide" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 2 2 0 0" result="height" />
+        <feGaussianBlur in="height" stdDeviation=".7" result="soft" />
+        <feDiffuseLighting in="soft" surfaceScale="4" diffuseConstant="1.3" result="light">
+          <feDistantLight azimuth="225" elevation="50" />
+        </feDiffuseLighting>
+        <feSpecularLighting in="soft" surfaceScale="4" specularConstant=".55" specularExponent="16" lighting-color="#d6a06a" result="sheen">
+          <feDistantLight azimuth="225" elevation="50" />
+        </feSpecularLighting>
+        <feComposite in="light" in2="SourceGraphic" operator="arithmetic" k1="1" result="lit" />
+        <feComposite in="sheen" in2="SourceGraphic" operator="in" result="gloss" />
+        <feComposite in="gloss" in2="lit" operator="arithmetic" k2=".3" k3="1" />
+      </filter>
+      <filter id="paint" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation=".9" result="height" />
+        <feDiffuseLighting in="height" surfaceScale="3" diffuseConstant="1.3" result="light">
+          <feDistantLight azimuth="225" elevation="50" />
+        </feDiffuseLighting>
+        <feComposite in="light" in2="SourceGraphic" operator="arithmetic" k1="1" />
+      </filter>
+    </svg>
+  </body>
+</html>

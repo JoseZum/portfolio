@@ -3,7 +3,8 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/software", "destination": "/software/index.html" },
-    { "source": "/ai", "destination": "/ai/index.html" }
+    { "source": "/ai", "destination": "/ai/index.html" },
+    { "source": "/medieval", "destination": "/medieval/index.html" }
   ],
   "headers": [
     {
