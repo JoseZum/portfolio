@@ -658,6 +658,7 @@ export function startBook(env) {
     book.style.removeProperty('transform')
     root.classList.remove('gl')
     delete root.dataset.turn
+    delete root.dataset.lit
     flatten()
   })
 
@@ -1834,6 +1835,8 @@ export function startBook(env) {
     if (!L.W || !open || !wide.matches || lost || !materials()) return
     if (canvas.hidden) {
       root.classList.add('gl')
+      // unveiled() lends .gl to the flat page while it measures; data-lit marks the book really open.
+      root.dataset.lit = ''
       canvas.hidden = false
       // The book is open on its quarter-size materials: now fetch the full scans behind it.
       for (const full of sharpen.splice(0)) full()
@@ -2066,6 +2069,7 @@ export function startBook(env) {
     painting = turn = drag = selfNav = null
     clearTimeout(spriteTimer)
     delete root.dataset.turn
+    delete root.dataset.lit
     root.classList.remove('gl')
     canvas.hidden = true
     book.style.removeProperty('transform')
