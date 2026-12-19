@@ -2,6 +2,7 @@ import { fitContents, contentsLimit, originalChapters, arrange, chapterInfo, ent
 import { edition, composing, decorate, positionPiece, useEdition } from './edition.js'
 import { asset } from './assets.js'
 import { heraldry, loadEmblems } from './armorial.js'
+import { selectStation } from './mappae.js'
 import { defaultWear, dressPaper } from './wear.js'
 import { names, arrow, getPages, explain, projectPlates, researchPlates, art } from './pages.js'
 import { installNotes, recordLeaf, loadObservations } from './research.js'
@@ -104,13 +105,15 @@ function render() {
   announce.textContent = name
   stopInstrument = instruments(spread)
 }
-const rendered = (previous) =>
-  document.dispatchEvent(new CustomEvent('codex:render', { detail: { previous, current } }))
+const rendered = (previous, focusRight = false) =>
+  document.dispatchEvent(new CustomEvent('codex:render', { detail: { previous, current, focusRight } }))
 
 const editing = () => document.documentElement.hasAttribute('data-design')
-let asked = 0
+let asked = 0, detailLink
 async function openHash() {
   const ask = ++asked
+  const focusRight = detailLink === location.hash
+  detailLink = null
   const initial = document.documentElement.hasAttribute('data-atlas') ? 'armorial' : 'index'
   const [slug, subpage] = (location.hash.slice(1) || initial).split('/')
   const wait = needs(openings.find(o => o.slug === slug))
@@ -126,7 +129,7 @@ async function openHash() {
   const plate = spread.querySelector('.project-plate')
   const isWork = !plate && subpage && spread.querySelector('[data-work]')
   const isIndex = slug === 'contents'
-  const target = isIndex
+  const target = focusRight ? spread.querySelector('.recto h2') || spread.lastElementChild : isIndex
     ? spread.querySelector('.contents')
     : isWork
       ? isWork.querySelector('.text')
@@ -140,9 +143,9 @@ async function openHash() {
       if (!editing()) turn(spread, pages, Math.sign(current - previous))
     }
   }
-  if (single.matches && (isWork || isIndex)) target.scrollIntoView({ block: 'start' })
+  if (single.matches && (isWork || isIndex || focusRight)) target.scrollIntoView({ block: 'start' })
   else window.scrollTo(0, 0)
-  rendered(previous)
+  rendered(previous, focusRight)
 }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
@@ -226,6 +229,8 @@ try {
 document.addEventListener('click', async (e) => {
   if (e.defaultPrevented) return
   const same = e.target.closest('a[href^="#"]')
+  if (same?.matches('.map-link, .election-return[href*="/"]') && !e.ctrlKey && !e.metaKey && !e.shiftKey)
+    detailLink = same.hash
   // The published book names its build folder in <base>, so a fragment would resolve there. A link
   // opened in a new tab goes there and is sent back to /medieval by vercel.json on main.
   const away = same && !e.ctrlKey && !e.metaKey && !e.shiftKey && same.href.split('#')[0] !== location.href.split('#')[0]
@@ -235,6 +240,8 @@ document.addEventListener('click', async (e) => {
     if (same.hash === location.hash) openHash()
     else location.hash = same.hash
   }
+  const station = e.target.closest('[data-station]')
+  if (station) selectStation(station, t)
   const stage = e.target.closest('[data-stage]')
   if (stage) {
     const leaf = stage.closest('.leaf')

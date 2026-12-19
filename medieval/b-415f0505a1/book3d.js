@@ -1484,7 +1484,7 @@ export function startBook(env) {
       const slug = location.hash.slice(1).split('/')[0]
       const detail = env.key() && spread.querySelector('[data-work]') && !spread.querySelector('.project-plate')
       const returning = previous === current + 1 && !env.key()
-      leafView.side = slug === 'contents' || detail || returning ? 1 : -1
+      leafView.side = e.detail.focusRight || slug === 'contents' || detail || returning ? 1 : -1
       if (leafView.mode !== 'whole') leafView.mode = 'leaf'
       slide = 0
     }
@@ -2127,32 +2127,37 @@ export function startBook(env) {
       const dx = e.clientX - g.x, dy = e.clientY - g.y, dt = performance.now() - g.t
       const scale = visualViewport?.scale || 1
       if (Math.max(g.moved, Math.hypot(dx, dy)) * scale < 9 && dt < 320) {
-        if (g.link) {
-          lastTap = null
-          // Chrome can omit click after a cancelled swipe, even with a complete tap on a link.
-          // Only recover internal links, and only if the finger landed and lifted on the same one.
-          const link = g.link
-          if (e.isTrusted && link.matches('a[href^="#"]') && link.contains(document.elementFromPoint(e.clientX, e.clientY))) {
-            const before = location.href
-            const native = () => cancelAnimationFrame(fallback)
-            const fallback = requestAnimationFrame(() => {
-              link.removeEventListener('click', native)
-              if (link.isConnected && location.href === before && !handling && window.getSelection().isCollapsed) link.click()
-            })
-            link.addEventListener('click', native, { once: true })
-          }
-          return
-        }
         const now = performance.now()
-        if (lastTap && now - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) * scale < 32) {
+        // Large, tappable towns also cover the middle of the map. Keep the book's
+        // double-tap zoom available there, without combining taps on different towns.
+        const town = g.link?.matches?.('[data-station]') ? g.link : null
+        if ((!g.link || town) && lastTap && town === lastTap.town && now - lastTap.t < 340 &&
+            Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) * scale < 32) {
           lastTap = null
           if (leafView.mode === 'leaf' && upright()) leafView.mode = 'whole'
           else Object.assign(leafView, { mode: 'leaf', side: ray(e.clientX, e.clientY)[0] < 0 ? -1 : 1 })
           return wake()
         }
+        if (g.link) {
+          lastTap = town ? { t: now, x: e.clientX, y: e.clientY, town } : null
+          // Chrome can omit click after a cancelled swipe, even with a complete tap on a link.
+          // Only recover internal links and map keys where the finger landed and lifted on the same target.
+          const link = g.link
+          if (e.isTrusted && link.matches('a[href^="#"], button[data-station]') && link.contains(document.elementFromPoint(e.clientX, e.clientY))) {
+            const before = location.href
+            // A touch click can arrive after the next paint. Let it win before supplying one.
+            const native = () => clearTimeout(fallback)
+            const fallback = setTimeout(() => {
+              link.removeEventListener('click', native)
+              if (link.isConnected && location.href === before && !handling && window.getSelection().isCollapsed) link.click()
+            }, 100)
+            link.addEventListener('click', native, { once: true })
+          }
+          return
+        }
         const edge = zone(ray(e.clientX, e.clientY))
         if (!zoomed() && edge?.grab && !turn) return advance(edge.sheet.side)
-        lastTap = { t: now, x: e.clientX, y: e.clientY }
+        lastTap = { t: now, x: e.clientX, y: e.clientY, town }
         return
       }
       lastTap = null
