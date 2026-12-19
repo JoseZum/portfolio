@@ -1132,7 +1132,8 @@ export function startBook(env) {
   link.href = asset('codex.css')
   const pressReady = new Promise((r) => (link.onload = link.onerror = r))
   const flat = document.createElement('style')
-  flat.textContent = '#book{position:absolute;left:0;top:0;margin:0}#book,.leaf{transform:none!important}'
+  // collect() skips the skin, grain and bookmark, so the press does not even lay them out or fetch their scans.
+  flat.textContent = '#book{position:absolute;left:0;top:0;margin:0}#book,.leaf{transform:none!important}.vellum,.grain,.bookmark{display:none!important}'
   const pressBook = document.createElement('main')
   pressBook.id = 'book'
   press.append(link, flat, pressBook)

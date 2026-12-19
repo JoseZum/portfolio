@@ -1,10 +1,10 @@
 import { fitContents, contentsLimit, originalChapters, arrange, chapterInfo, entryKey, openingHTML, localize, roman, workPrefix, projectPage } from './outline.js'
 import { edition, composing, decorate, positionPiece, useEdition } from './edition.js'
 import { asset } from './assets.js'
-import { heraldry, emblemsReady } from './armorial.js'
+import { heraldry, loadEmblems } from './armorial.js'
 import { defaultWear, dressPaper } from './wear.js'
 import { names, arrow, getPages, explain, projectPlates, researchPlates, art } from './pages.js'
-import { installNotes, recordLeaf, observationsReady } from './research.js'
+import { installNotes, recordLeaf, loadObservations } from './research.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
 import { flatten, startBook } from './book3d.js'
@@ -41,16 +41,20 @@ const soundIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentCo
   <path class="loud" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
 </svg>`
 
-// The emblems and the TESS readings arrive after the reader starts. Studio, edited copies and the
-// atlas may draw them anywhere, so they wait for both; the reader holds only the openings that draw them.
-if (edition || composing || document.documentElement.hasAttribute('data-atlas')) {
-  await Promise.all([emblemsReady, observationsReady]).catch(() => {})
-}
-const settled = new Set()
-for (const data of [emblemsReady, observationsReady]) data.then(() => settled.add(data), () => settled.add(data))
+// The emblems and the TESS readings load after the reader starts. An opening that draws them waits
+// for them; otherwise they come once the first opening has loaded, ready for the reader's first turns.
+// Studio, edited copies and the atlas may draw them anywhere, so they wait for both at once.
+const loaded = new Set()
+const fetchData = (load) => load().then(() => loaded.add(load), () => loaded.add(load))
 const needs = (o) => {
-  const data = o?.pages.some(p => p.record) ? observationsReady : o?.pages.some(p => p.map || p.source === 'armorial') ? emblemsReady : null
-  return data && !settled.has(data) ? data.catch(() => {}) : null
+  const load = o?.pages.some(p => p.record) ? loadObservations : o?.pages.some(p => p.map || p.source === 'armorial') ? loadEmblems : null
+  return load && !loaded.has(load) ? fetchData(load) : null
+}
+const later = () => (window.requestIdleCallback || setTimeout)(() => [loadEmblems, loadObservations].forEach(fetchData))
+if (document.readyState === 'complete') later()
+else addEventListener('load', later, { once: true })
+if (edition || composing || document.documentElement.hasAttribute('data-atlas')) {
+  await Promise.all([fetchData(loadEmblems), fetchData(loadObservations)])
 }
 let chapters = edition?.chapters || originalChapters()
 let openings = arrange(chapters)

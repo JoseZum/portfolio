@@ -1,7 +1,7 @@
 // The catalogue of emblems is large, and only the armorial, the charts and Studio draw from it.
-// It arrives after the reader starts, and reader.js holds those openings until it has.
-let emblems = {}
-export const emblemsReady = import('./emblems.js').then((data) => { emblems = data.emblems })
+// reader.js asks for it when an opening needs it, or once the first opening has loaded.
+let emblems = {}, asked
+export const loadEmblems = () => asked ||= import('./emblems.js').then((data) => { emblems = data.emblems })
 
 // One ground colour per escutcheon. The light charges take the colour of the actual leaf.
 const palette = {
