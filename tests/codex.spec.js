@@ -2,7 +2,12 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 const errors = new WeakMap()
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
+  // The phone suite reads what a phone without WebGL 2 gets: the flowing codex. phone3d.spec.js reads the lit book.
+  if (info.project.name === 'phone') await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : get.call(this, type, ...rest) }
+  })
   const issues = []
   errors.set(page, issues)
   page.on('requestfailed', (req) => {

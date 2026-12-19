@@ -3,6 +3,14 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 
+// The phone suite reads what a phone without WebGL 2 gets, the flowing codex, in every copy it opens.
+// phone3d.spec.js reads the lit book.
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === 'phone') await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : get.call(this, type, ...rest) }
+  })
+})
 const file = name => fileURLToPath(new URL('../'+name, import.meta.url))
 async function launch(page, info) {
   const html = info.outputPath('Editor.html')

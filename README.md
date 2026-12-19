@@ -42,7 +42,7 @@ Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si que
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-v18/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. Esta versión reúne los mapas de TEE Voting y UFC Picks con el tratado de ExoMamba; la [versión con mapas](snapshots/medieval-mapas-v1/Medieval-Editor.html) no trae el tratado, la [versión 11](snapshots/medieval-studio-v11/Medieval-Editor.html) conserva el libro sin ellos, la [versión 10](snapshots/medieval-studio-v10/Medieval-Editor.html) conserva el libro antes del Armorial y la [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva la presentación anterior.
+Abrí [Medieval-Editor.html](snapshots/medieval-v19/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. Esta versión lleva el libro 3D al teléfono; la [versión 18](snapshots/medieval-v18/Medieval-Editor.html) reúne los mapas de TEE Voting y UFC Picks con el tratado de ExoMamba, la [versión con mapas](snapshots/medieval-mapas-v1/Medieval-Editor.html) no trae el tratado, la [versión 11](snapshots/medieval-studio-v11/Medieval-Editor.html) conserva el libro sin ellos, la [versión 10](snapshots/medieval-studio-v10/Medieval-Editor.html) conserva el libro antes del Armorial y la [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva la presentación anterior.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -85,7 +85,7 @@ La portada y el índice permanecen al principio. El índice enlaza a los capítu
 
 **Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
-Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v18.html` desde la raíz. `--fonts=../fonts` suma tu carpeta de fuentes. `--music=../Medieval-Assets/Musica/playlist.json` incluye la música en una copia privada: la herramienta solo la guarda fuera del repositorio, y el lector público no tiene reproductor. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
+Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v19.html` desde la raíz. `--fonts=../fonts` suma tu carpeta de fuentes. `--music=../Medieval-Assets/Musica/playlist.json` incluye la música en una copia privada: la herramienta solo la guarda fuera del repositorio, y el lector público no tiene reproductor. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
 
 ## Abrir en local
 
@@ -96,6 +96,14 @@ python -m http.server 5174 --bind 127.0.0.1
 ```
 
 Abrí [el códice](http://127.0.0.1:5174/). Los módulos de JavaScript requieren HTTP. La lectura de archivos con `file://` puede bloquearlos. El sitio funciona sin compilación y sin instalar Node. Si el módulo principal no carga, queda una versión básica con acceso a los perfiles y al correo.
+
+En un teléfono con WebGL 2 se lee el mismo libro 3D, una hoja por vez:
+- Deslizá para pasar a la hoja de enfrente o dar vuelta la página.
+- Tocá dos veces para ver la doble página entera.
+- Pellizcá para acercarte a un punto y arrastrá con un dedo para recorrerlo.
+- Con el teléfono horizontal se ve la doble página.
+
+Para lograrlo, [index.html](index.html) le da al teléfono el ancho de escritorio, de 1000 píxeles. Sin WebGL 2, o con `?flat` en la dirección, las hojas se apilan en la versión plana.
 
 Para generar una copia autónoma con Node 22, ejecutá `node tools/portable.cjs ../Entrega/Medieval.html` desde la raíz. Abrí ese HTML directamente en el navegador. Incluye los módulos, las fuentes, las imágenes, los créditos y el sonido. Los enlaces a los repositorios externos requieren conexión.
 
@@ -147,7 +155,7 @@ npx playwright install webkit
 npm test
 ```
 
-Las pruebas recorren la versión de escritorio en Chrome y la vista táctil en WebKit. Prueban el arrastre, el retorno de la hoja y la transcripción. Cubren tamaños de 320 a 1920 píxeles, dos idiomas, enlaces internos, historial, teclado, giros interrumpidos, recursos locales, simulación y controles de accesibilidad con axe. Las dimensiones y los gestos móviles son emulados.
+Las pruebas recorren la versión de escritorio en Chrome y la vista táctil en WebKit, con WebGL 2 oculto para leer la versión plana. El proyecto `phone-3d` maneja el libro 3D de un teléfono en Chrome, porque el WebKit de Playwright en Windows aplana las transformaciones 3D. Para correr solo lo que cambió, usá `npx playwright test -g "<nombre>"`. Prueban el arrastre, el retorno de la hoja y la transcripción. Cubren tamaños de 320 a 1920 píxeles, dos idiomas, enlaces internos, historial, teclado, giros interrumpidos, recursos locales, simulación y controles de accesibilidad con axe. Las dimensiones y los gestos móviles son emulados.
 
 ## Versiones y despliegue
 

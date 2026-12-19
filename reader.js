@@ -7,7 +7,7 @@ import { names, arrow, getPages, explain, projectPlates, researchPlates, art } f
 import { installNotes, recordLeaf } from './research.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
-import { startBook } from './book3d.js'
+import { flatten, startBook } from './book3d.js'
 import { createMusic } from './music.js'
 import { faces, restoreRuns, runsFor } from './lettering.js'
 
@@ -197,6 +197,7 @@ try {
   console.error(error)
   document.documentElement.classList.remove('gl')
   document.querySelector('.desk-gl')?.remove()
+  flatten()
 }
 
 document.addEventListener('click', async (e) => {

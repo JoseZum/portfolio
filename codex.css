@@ -2256,3 +2256,14 @@ a.addition { color: var(--rubric); text-decoration: underline; text-underline-of
   .right-flower { left: 67%; }
   .score-table { top: 104cqw; left: 37.5%; width: 35%; font-size: 4.15cqw; line-height: 1.14; }
 }
+/* index.html lays a phone out like the desk, and the lit book takes every touch itself.
+   The two dialogs outside the book keep the size they have on the phone's own layout. */
+html[data-phone] { overflow: hidden; touch-action: none; overscroll-behavior: none; }
+html[data-phone] :is(#field-notes, #songbook) {
+  zoom: var(--phone-zoom, 1);
+  width: calc(var(--phone-w, 390) * .96px);
+  max-height: calc(var(--phone-h, 800) * .92px);
+  padding: 20px 18px 22px;
+  font-size: 17px;
+  touch-action: pan-y;
+}

@@ -584,16 +584,31 @@ const ANIMATED = {
   scribe: [1.6, (t, w, h) => new DOMMatrix().translateSelf(w * 0.45, h).rotateSelf(2.5 * Math.sin(t * Math.PI * 3) * (1 - t)).translateSelf(-w * 0.45, -h)],
 }
 
+// index.html gives a phone with WebGL 2 the desk's layout. Without a working 3D book, give the
+// phone its own width back, so the flat codex stacks its leaves at a readable size.
+export function flatten() {
+  const root = document.documentElement
+  if (!root.hasAttribute('data-phone')) return
+  delete root.dataset.phone
+  document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1'
+}
+
 export function startBook(env) {
   const wide = matchMedia('(min-width: 931px)')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   if (!wide.matches) {
+    flatten()
     wide.addEventListener('change', () => startBook(env), { once: true })
     return null
   }
   const canvas = document.createElement('canvas')
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
-  if (!gl) return null
+  if (!gl) return flatten(), null
+  const phone = document.documentElement.hasAttribute('data-phone')
+  // Device pixels per layout pixel. A phone lays out 1000 pixels, so its own density overstates
+  // what the canvas needs. WebKit already folds the page scale into devicePixelRatio, Chrome does not.
+  const ratio = () => !phone ? devicePixelRatio : Math.min(devicePixelRatio,
+    3 * (innerWidth > innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)) / innerWidth)
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic')
   // Reading GL state stalls the pipeline; ask once.
   const anisoMax = aniso ? Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0
@@ -643,6 +658,7 @@ export function startBook(env) {
     book.style.removeProperty('transform')
     root.classList.remove('gl')
     delete root.dataset.turn
+    flatten()
   })
 
   function texture(w, h, internal, lv) {
@@ -897,6 +913,10 @@ export function startBook(env) {
 
   // Camera, lamp and the hand's candle -------------------------------------------------------
   const view = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, zoom: 1, tzoom: 1, focus: [0, 0], tfocus: [0, 0] }
+  // A phone held upright frames a single leaf: the zoom and centre that fit one, and which one.
+  const leafFit = { x: 0, zoom: 0 }
+  const leafView = { side: -1, mode: 'leaf' } // 'leaf', 'whole' opening, or 'free' after a pinch
+  const upright = () => phone && innerHeight > innerWidth
   const pointer = { inside: false, hit: null, nx: 0, ny: 0 }
   const candle = { pos: null, target: null, power: 0, tpower: 0 }
   let VP, invVP, eye
@@ -918,19 +938,28 @@ export function startBook(env) {
       return [M.mul(M.persp(fov, aspect, d * 0.1, d * 6), M.look(e, at, [0, 1, 0])), e]
     }
     // Fit the book to the window, at rest; leaning in only brings the eye closer.
-    let lo = L.W * 0.3, hi = L.W * 12
     const restAt = [0, L.top * 0.56, 0.013 * L.ph]
     const restDir = [0, Math.sin((69 * Math.PI) / 180), Math.cos((69 * Math.PI) / 180)]
-    for (let i = 0; i < 28; i++) {
-      const mid = (lo + hi) / 2
-      const e = restAt.map((v, j) => v + restDir[j] * mid)
-      const vp = M.mul(M.persp(fov, aspect, mid * 0.1, mid * 6), M.look(e, restAt, [0, 1, 0]))
-      const fits = corners.every((c) => {
-        const p = M.apply(vp, c)
-        return Math.abs(p[0] / p[3]) < 0.967 && Math.abs(p[1] / p[3]) < 0.95
-      })
-      if (fits) hi = mid
-      else lo = mid
+    const fit = (center, points) => {
+      let lo = L.W * 0.1, hi = L.W * 12
+      for (let i = 0; i < 28; i++) {
+        const mid = (lo + hi) / 2
+        const e = center.map((v, j) => v + restDir[j] * mid)
+        const vp = M.mul(M.persp(fov, aspect, mid * 0.1, mid * 6), M.look(e, center, [0, 1, 0]))
+        const fits = points.every((c) => {
+          const p = M.apply(vp, c)
+          return Math.abs(p[0] / p[3]) < 0.967 && Math.abs(p[1] / p[3]) < 0.95
+        })
+        if (fits) hi = mid
+        else lo = mid
+      }
+      return hi
+    }
+    const hi = fit(restAt, corners)
+    if (phone) {
+      // The right leaf and its board edge, centred; the left one mirrors it.
+      leafFit.x = bx / 2
+      leafFit.zoom = fit([leafFit.x, restAt[1], restAt[2]], corners.map(([x, y, z]) => [Math.max(0, x), y, z])) / hi
     }
     ;[VP, eye] = build(hi * view.zoom)
     invVP = M.inv(VP)
@@ -953,7 +982,10 @@ export function startBook(env) {
     const hx = c0.map((v, i) => vw * (v + c3[i]))
     const hy = c3.map((v, i) => vh * (v - c1[i]))
     const m = [hx[0], hy[0], 0, c3[0], hx[1], hy[1], 0, c3[1], 0, 0, 1, 0, hx[2], hy[2], 0, c3[2]]
-    book.style.transform = `matrix3d(${m.map((v) => +v.toPrecision(9)).join(',')})`
+    // The same projection scaled to w = 1 at the book's corner: WebKit places and hit-tests the
+    // page wrongly with the raw, very large homogeneous terms, while Chrome takes either.
+    const k = Math.abs(m[15]) > 1e-9 ? m[15] : 1
+    book.style.transform = `matrix3d(${m.map((v) => +(v / k).toPrecision(9)).join(',')})`
   }
 
   // Leaves on the GPU ------------------------------------------------------------------------
@@ -985,7 +1017,7 @@ export function startBook(env) {
   }
   // Pressed neighbours are mostly seen as they turn. The open spread is read up close under the
   // light, so it is painted half as fine again: 2688 texels a leaf on a 1080p screen at 125%.
-  const texWidth = (close = false) => clamp(Math.round((L.pw * Math.min(2, devicePixelRatio) * (close ? 4 : 2.65)) / 64) * 64, 1408, close ? 3072 : 2048)
+  const texWidth = (close = false) => clamp(Math.round((L.pw * Math.min(2, ratio()) * (close ? 4 : 2.65)) / 64) * 64, 1408, close ? 3072 : 2048)
   // Paints one measured leaf into a GPU texture: a new one, or part of the given one.
   function bake(page, side, tex, rect) {
     const key = page.W + 'x' + page.H
@@ -1375,6 +1407,8 @@ export function startBook(env) {
     if (current !== previous) {
       view.tzoom = 1
       view.tfocus = [0, 0]
+      // A phone reads on from the first leaf of the next opening, or back from the last of the one before.
+      if (phone) Object.assign(leafView, { side: current < previous ? 1 : -1, mode: leafView.mode === 'whole' ? 'whole' : 'leaf' })
     }
     if (nav?.spread && !relang && nav.spread.chapter === current) {
       ++layoutId
@@ -1686,9 +1720,15 @@ export function startBook(env) {
   function step(dt, now) {
     let moving = false
     const ease = (k) => 1 - Math.exp(-dt * k)
-    // Parallax: the reader's head moves a little with the hand.
-    view.tyaw = !motion.matches && pointer.inside && !drag ? pointer.nx * 3.2 : view.tyaw * (drag ? 1 : 0)
-    view.tpitch = !motion.matches && pointer.inside && !drag ? -pointer.ny * 2.6 : view.tpitch * (drag ? 1 : 0)
+    // Parallax: the reader's head moves a little with the hand. A finger on glass is not a head.
+    const lean = !motion.matches && pointer.inside && !drag && !phone
+    view.tyaw = lean ? pointer.nx * 3.2 : view.tyaw * (drag ? 1 : 0)
+    view.tpitch = lean ? -pointer.ny * 2.6 : view.tpitch * (drag ? 1 : 0)
+    if (phone && leafView.mode !== 'free' && leafFit.zoom) {
+      const whole = leafView.mode === 'whole' || !upright()
+      view.tzoom = whole ? 1 : leafFit.zoom
+      view.tfocus = whole ? [0, 0] : [leafView.side * leafFit.x, 0]
+    }
     for (const [k, t] of [
       ['yaw', 'tyaw'],
       ['pitch', 'tpitch'],
@@ -1776,7 +1816,7 @@ export function startBook(env) {
     const moving = step(dt, now)
     // One sample per device pixel, throughout: resampling to the screen softens the ink, and a
     // resolution that changes as a turn starts or ends shows as a jump in focus.
-    const scale = Math.min(devicePixelRatio, Math.sqrt(8300000 / (innerWidth * innerHeight)))
+    const scale = Math.min(ratio(), Math.sqrt(8300000 / (innerWidth * innerHeight)))
     const width = Math.round(innerWidth * scale), height = Math.round(innerHeight * scale)
     if (width !== canvas.width || height !== canvas.height) {
       canvas.width = width
@@ -1861,6 +1901,108 @@ export function startBook(env) {
   // Wiring -----------------------------------------------------------------------------------
   window.addEventListener('pointermove', onMove, { passive: true })
   window.addEventListener('pointerdown', onDown)
+  // A phone held upright frames one leaf. A swipe moves to the other leaf or turns the page, two
+  // fingers zoom toward any spot and one finger then pans, a double tap shows the whole opening.
+  // Held sideways, the phone shows the opening as the desk does. Grabbing a leaf by its outer
+  // edge still turns it by hand: onDown takes that touch first.
+  if (phone) {
+    const fingers = new Map()
+    let gesture = null, lastTap = null
+    // Dialogs outside the book keep the size they would have on the phone's own layout.
+    const dress = () => {
+      const s = visualViewport?.scale || 1
+      root.style.setProperty('--phone-zoom', 1 / s)
+      root.style.setProperty('--phone-w', (visualViewport?.width || innerWidth) * s)
+      root.style.setProperty('--phone-h', (visualViewport?.height || innerHeight) * s)
+    }
+    dress()
+    let held = upright()
+    window.addEventListener('resize', () => {
+      dress()
+      // Turning the phone over drops a close-up and frames the leaf, or the opening, again.
+      if (held !== upright() && leafView.mode === 'free') leafView.mode = 'leaf'
+      held = upright()
+    })
+    const pan = (dx, dz) => {
+      view.focus = view.tfocus = [clamp(view.focus[0] + dx, -L.pw, L.pw), clamp(view.focus[1] + dz, -L.ph / 2, L.ph / 2)]
+    }
+    const advance = (dir) => {
+      if (upright() && leafView.mode === 'leaf' && leafView.side !== dir) {
+        leafView.side = dir
+        return wake()
+      }
+      const to = env.chapter() + dir
+      if (to >= 0 && to < env.count) env.go(to)
+    }
+    const close = () => leafView.mode === 'free' && view.zoom < leafFit.zoom * 0.97
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || editing() || !VP || lost) return
+      fingers.set(e.pointerId, [e.clientX, e.clientY])
+      if (fingers.size === 2 && !drag) {
+        const [a, b] = [...fingers.values()]
+        gesture = { pinch: Math.hypot(a[0] - b[0], a[1] - b[1]), zoom: view.zoom, at: ray((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }
+        view.tzoom = view.zoom
+        view.tfocus = [...view.focus]
+        leafView.mode = 'free'
+      } else if (fingers.size === 1) {
+        gesture = drag ? null : { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, link: !!e.target.closest?.(interactive) }
+      }
+    })
+    window.addEventListener('pointermove', (e) => {
+      const last = fingers.get(e.pointerId)
+      if (!last) return
+      fingers.set(e.pointerId, [e.clientX, e.clientY])
+      if (!gesture || drag) return
+      if (gesture.pinch) {
+        if (fingers.size < 2) return
+        const [a, b] = [...fingers.values()]
+        const span = Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]))
+        view.zoom = view.tzoom = clamp(gesture.zoom * gesture.pinch / span, leafFit.zoom * 0.3, 1)
+        camera()
+        // The spot first held between the fingers stays between them.
+        const now = ray((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        pan(gesture.at[0] - now[0], gesture.at[2] - now[2])
+      } else {
+        gesture.moved = Math.max(gesture.moved, Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y))
+        if (!close()) return
+        camera()
+        const p = ray(...last), q = ray(e.clientX, e.clientY)
+        pan(p[0] - q[0], p[2] - q[2])
+      }
+      wake()
+    }, { passive: true })
+    const lift = (e) => {
+      if (!fingers.delete(e.pointerId)) return
+      const g = gesture
+      if (!g || (g.pinch && fingers.size)) return
+      gesture = null
+      if (g.pinch) {
+        // Let go near the whole opening or a single leaf and the view settles on it.
+        if (view.zoom > 0.86) leafView.mode = 'whole'
+        else if (Math.abs(view.zoom / leafFit.zoom - 1) < 0.15) Object.assign(leafView, { mode: 'leaf', side: view.focus[0] < 0 ? -1 : 1 })
+        return wake()
+      }
+      if (drag || e.type === 'pointercancel') return
+      const dx = e.clientX - g.x, dy = e.clientY - g.y, dt = performance.now() - g.t
+      if (g.moved < 12 && dt < 320) {
+        if (g.link) return
+        const now = performance.now()
+        if (lastTap && now - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 48) {
+          lastTap = null
+          if (leafView.mode === 'leaf' && upright()) leafView.mode = 'whole'
+          else Object.assign(leafView, { mode: 'leaf', side: ray(e.clientX, e.clientY)[0] < 0 ? -1 : 1 })
+          return wake()
+        }
+        lastTap = { t: now, x: e.clientX, y: e.clientY }
+        return
+      }
+      if (!close() && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3 && dt < 900) advance(dx < 0 ? 1 : -1)
+    }
+    window.addEventListener('pointerup', lift)
+    window.addEventListener('pointercancel', lift)
+    // iOS keeps its own pinch unless the gesture is refused.
+    document.addEventListener('gesturestart', (e) => e.preventDefault())
+  }
   window.addEventListener('pointerup', onUp)
   window.addEventListener('pointercancel', () => {
     if (!drag) return
@@ -1952,6 +2094,6 @@ export function startBook(env) {
     wake()
   })
   onRender({ detail: { previous: -1, current: env.chapter() } })
-  window.__codex = { get open() { return open }, gl, sheets, L, pointer, get ribbonPull() { return ribbonPull }, get turn() { return turn } }
+  window.__codex = { get open() { return open }, gl, sheets, L, pointer, view, leafFit, leafView, get ribbonPull() { return ribbonPull }, get turn() { return turn } }
   return { active: true }
 }
