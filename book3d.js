@@ -1501,7 +1501,7 @@ export function startBook(env) {
       const el = r.target.nodeType === 1 ? r.target : r.target.parentElement
       // A lifted piece is shown by the DOM: its own changes wait until it is put down.
       if (!el || el === spread || !spread.contains(el) || el.closest('[data-lifted]')) continue
-      queueLive(el.closest('.transit, .explanation, .diagram, .mail, .works, p, h2, h3') || el)
+      queueLive(el.closest('.transit svg, .transit .control, .transit figcaption, .explanation, .diagram, .mail, .works, p, h2, h3') || el)
     }
   }).observe(spread, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-current', 'class', 'd', 'cx', 'cy', 'r', 'value'] })
   const hover = (e) => {
@@ -1513,7 +1513,7 @@ export function startBook(env) {
     setTimeout(() => queueLive(region), 300)
   }
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) book.addEventListener(type, hover)
-  spread.addEventListener('input', (e) => e.target.closest('[data-lifted]') || queueLive(e.target.closest('.transit') || e.target))
+  spread.addEventListener('input', (e) => e.target.closest('[data-lifted]') || queueLive(e.target.closest('.transit .control') || e.target))
 
   // Small, unexpected life in the illustrations, painted into the skin like everything else.
   let spriteTimer = null, sprite = null

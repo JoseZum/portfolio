@@ -105,7 +105,7 @@ export function dressPaper(leaf, edition) {
   if (list.some(m=>m.layer)) paper.style.setProperty('--patina',`url("${asset(patinaSheet)}")`)
   for (const mark of list) {
     const {tile,x,y,width,strength,angle,flip,ratio=1,layer} = mark
-    mark.alpha = Math.min(1,strength*amount/100)
+    mark.alpha = Math.min(1,strength*amount/100) * (layer === 'dark' ? .7 : 1)
     const patch = document.createElement('div')
     patch.className = layer ? 'wear '+layer : 'wear'
     Object.assign(patch.style,{

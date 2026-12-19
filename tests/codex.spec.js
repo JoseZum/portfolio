@@ -84,8 +84,18 @@ test('Project deep links, order diagram and real transit calculations', async ({
   for (const work of ['tee', 'ufc', 'bank', 'morpho', 'album']) {
     const entry = page.locator(`a[href="#projects/${work}"]`)
     await entry.click()
-    await expect(entry).toHaveAttribute('aria-current', 'true')
-    await expect(page.locator('#detail a').first()).toHaveAttribute('href', /^https:\/\/github.com/)
+    await expect(page.locator('#detail a').first()).toHaveAttribute('href', /^https:\/\/github.com\//)
+    if (work === 'tee' || work === 'ufc') {
+      const title = work === 'tee' ? 'TEE Voting System' : 'UFC Picks'
+      await expect(page.locator('.verso .project-plate h2')).toHaveText(title)
+      await expect(page.locator('#detail h2')).toHaveText(title)
+      await expect(page.locator(work === 'tee' ? '.election-market' : '.tourney-scene')).toBeInViewport()
+      await page.locator('.election-return').click()
+      await expect(page).toHaveURL(/#projects$/)
+      await expect(page.locator('.works a[aria-current=true]')).toHaveAttribute('href','#projects/tee')
+    } else {
+      await expect(entry).toHaveAttribute('aria-current', 'true')
+    }
   }
   await page.locator('.next').click()
   await leaf(page, 'systems')
@@ -112,6 +122,169 @@ test('Project deep links, order diagram and real transit calculations', async ({
   await expect(page.locator('#play')).toHaveText('Resume')
   await page.locator('.bookmark').click()
   await leaf(page, 'index')
+})
+
+test('The TEE plate preserves the facing page, the complete text and a way back', async ({ page }) => {
+  await page.goto('/#projects')
+  await page.locator('button[lang=es]').click()
+  const detail = page.locator('.recto #detail')
+  const facing = await detail.innerText()
+  await page.locator('.works a[href="#projects/tee"]').click()
+  await expect(page.locator('.verso .election-copy')).toHaveText(/^Sistema de votación electrónica/)
+  await expect(detail).toHaveText(facing, { useInnerText: true })
+  await page.locator('#transcribe').click()
+  await expect(page.locator('.election-copy')).toHaveCSS('font-family', /Garamond/)
+  await page.locator('button[lang=en]').click()
+  await expect(page.locator('.election-copy')).toHaveText(/^Student voting system/)
+  await page.locator('.election-return').click()
+  await expect(page.locator('.works a')).toHaveCount(5)
+  await page.goBack()
+  await expect(page.locator('.election-market')).toBeVisible()
+})
+
+test('UFC opens with a bilingual, legible tally and keeps its three project links', async ({page}) => {
+  await page.goto('/#projects/ufc')
+  const plate = page.locator('.verso .tournament-plate')
+  await expect(plate.locator('.score-label')).toHaveText(['Winner', 'Method', 'Round', 'Perfect pick'])
+  await expect(plate.locator('.score-points')).toHaveText(['I', '+ I', '+ I', 'III'])
+  await expect(page.locator('.recto #detail a')).toHaveCount(3)
+  await page.locator('button[lang=es]').click()
+  await expect(plate.locator('.score-label')).toHaveText(['Ganador', 'Método', 'Asalto', 'Acierto total'])
+  await expect(plate.locator('.tourney-copy')).toHaveText(/^Aplicación/)
+  await page.locator('#transcribe').click()
+  await expect(plate.locator('.score-title')).toHaveCSS('font-family', /Garamond/)
+  const fits = await plate.evaluate(async el => {
+    await document.fonts.ready
+    await Promise.all([...el.querySelectorAll('img')].map(i=>i.decode()))
+    const node = s=>el.querySelector(s)
+    return node('.tourney-copy').offsetTop+node('.tourney-copy').offsetHeight <= node('.score-scroll').offsetTop &&
+      node('.score-table').offsetTop+node('.score-table').offsetHeight < node('.score-scroll').offsetTop+node('.score-scroll').offsetHeight
+  })
+  expect(fits).toBe(true)
+})
+
+test('ExoMamba links the three miniatures, the astrolabe and the light reading', async ({ page }, info) => {
+  await page.goto('/#research')
+  await leaf(page, 'research')
+  await expect(page.locator('.exo-study h2')).toHaveText('ExoMamba')
+  const story = page.getByRole('link', { name: 'Read story GitHub' })
+  await expect(story).toHaveAttribute('href', 'https://github.com/JoseZum/ExoMamba')
+  await expect(story).toHaveCSS('font-style', 'italic')
+  const shield = story.getByRole('img', { name: 'GitHub' })
+  await story.evaluate(link => {
+    window.addEventListener('click', event => {
+      if (link.contains(event.target) && !event.defaultPrevented) {
+        event.preventDefault()
+        link.dataset.activated = 'true'
+      }
+    }, { once: true })
+  })
+  if (info.project.name === 'phone') await shield.tap()
+  else await shield.click()
+  await expect(story).toHaveAttribute('data-activated', 'true')
+  await expect(page.locator('.exo-panel')).toHaveCount(3)
+  const dial = page.locator('#alidade')
+  const needle = await dial.getAttribute('d')
+  await page.locator('#radius').fill('40')
+  await page.locator('#position').fill('0')
+  await expect(page.locator('#reading')).toHaveText('16.00%')
+  expect(Number(await page.locator('#sample').getAttribute('cy'))).toBeCloseTo(228)
+  await expect(page.locator('#planet')).toHaveAttribute('cx', '195')
+  await expect(dial).not.toHaveAttribute('d', needle)
+  await page.locator('#position').fill('160')
+  await expect(page.locator('#sample')).toHaveAttribute('cy', '74')
+  await expect(page.locator('#reading')).toHaveText('0.00%')
+  await page.locator('button[lang=es]').click()
+  await expect(page.locator('#reading')).toHaveText('0,00%')
+  await expect(page.locator('.exo-study a')).toHaveAccessibleName('Leer la historia GitHub')
+  await page.locator('#transcribe').click()
+  await expect(page.locator('.exo-study h2')).toHaveCSS('font-family', /Garamond/)
+  expect(await page.evaluate(async () => {
+    await document.fonts.ready
+    await Promise.all([...document.images].map(i => i.decode()))
+    const before = (a, b) => {
+      const upper = document.querySelector(a)
+      return upper.offsetTop + upper.offsetHeight <= document.querySelector(b).offsetTop + 1
+    }
+    return before('.exo-subtitle', '.exo-watch') && before('.exo-account', '.exo-results') &&
+      before('.exo-results', '.exo-study a') && before('.exo-panels', '.exo-roll')
+  })).toBe(true)
+})
+
+test('ExoMamba turns to the illustrated comparison and back inside Research', async ({page}) => {
+  await page.goto('/#research')
+  await page.locator('.controls .next').click()
+  await expect(page.locator('#book')).toHaveAttribute('data-opening','research-folio-3')
+  await leaf(page,'research')
+  await expect(page.locator('.exo-models h3')).toHaveText(['CNN · Local patterns','Mamba · Selective memory'])
+  await expect(page.locator('.exo-atlas h2')).toHaveText('Anatomy of a transit')
+  await expect(page.locator('.controls .next')).toHaveAttribute('href','#research-folio-5')
+  for (const change of ['button[lang=es]', '#transcribe', 'button[lang=en]']) {
+    await page.locator(change).click()
+    expect(await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].map(img=>img.decode()))
+      const node = selector => document.querySelector(selector)
+      const bottom = el => el.offsetTop + el.offsetHeight
+      return bottom(node('.model-cnn')) <= node('.models-divider').offsetTop + 1 &&
+        bottom(node('.models-divider')) <= node('.model-mamba').offsetTop + 1 &&
+        bottom(node('.plate-passage')) <= node('.atlas-caption').offsetTop + 1 &&
+        bottom(node('.exo-atlas h2')) <= bottom(node('.atlas-scroll')) &&
+        node('.exo-atlas h2').offsetHeight < node('.atlas-scroll').offsetHeight * .8
+    })).toBe(true)
+  }
+  await page.locator('.previous').click()
+  await expect(page.locator('.exo-watch')).toBeAttached()
+})
+
+test('ExoMamba follows four TESS curves through training, test and errors', async ({page}, info) => {
+  await page.goto('/#research-folio-5')
+  const dialog = page.locator('#field-notes')
+  const close = () => dialog.locator('form button').click()
+  await expect(page.locator('.trial tbody td:last-child')).toHaveText(['1,103','236','237'])
+  await page.locator('.observations .gloss-link').click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('option')).toHaveCount(4)
+  await expect(dialog.locator('.record-info')).toContainText('Sector 40')
+  await expect(dialog.locator('a')).toHaveAttribute('href', /310002617.*lc\.fits$/)
+  await dialog.locator('select').selectOption('1')
+  await expect(dialog.locator('.record-info')).toContainText('Sector 24 · False positive')
+  await dialog.locator('[data-window=focus]').click()
+  const curve = dialog.locator('.light-plot path').last()
+  const before = await curve.getAttribute('d')
+  await dialog.locator('input').fill('1')
+  await expect(curve).not.toHaveAttribute('d', before)
+  await expect(dialog.locator('.units')).toContainText('1.00')
+  await dialog.locator('input').press('ArrowRight')
+  await expect(dialog.locator('.units')).toContainText('1.01')
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(page.locator('#book')).toHaveAttribute('data-opening','research-folio-5')
+  await page.locator('.trial .ink-aside').click()
+  await expect(dialog.locator('table')).toContainText('131,393')
+  await close()
+  await page.locator('.controls .next').click()
+  await expect(page.locator('.controls .next')).toHaveAttribute('href','#armorial')
+  if (info.project.name === 'desktop') {
+    // The three pieces of the handwritten formula must rotate together on the 3D sheet.
+    await expect.poll(() => page.evaluate(() => {
+      const ink = window.__codex?.open?.pages.verso.ops ?? []
+      return ink.filter(op => op.k === 'text' && op.g?.m?.b < -.99).map(op => op.text).join(' ')
+    })).toContain('Δ ≈ +0.201')
+  }
+  await page.locator('.results .gloss-link').click()
+  await expect(dialog).toContainText('55/146')
+  await close()
+  await page.locator('.case').last().locator('button').click()
+  await expect(dialog.locator('select')).toHaveValue('1')
+  await expect(dialog.locator('[data-window=focus]')).toHaveAttribute('aria-pressed','true')
+  await close()
+  await page.locator('button[lang=es]').click()
+  await page.locator('.mistakes .gloss-link').click()
+  await expect(dialog).toContainText('210 estrellas')
+  await close()
+  await page.locator('.previous').click()
+  await expect(page.locator('.observations h2')).toHaveText('Las observaciones')
 })
 
 test('Responsive page boundaries, legible text and local artwork', async ({ page }, testInfo) => {

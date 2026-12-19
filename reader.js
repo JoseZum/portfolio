@@ -3,10 +3,13 @@ import { edition, composing, decorate, positionPiece, useEdition } from './editi
 import { asset } from './assets.js'
 import { heraldry } from './armorial.js'
 import { defaultWear, dressPaper } from './wear.js'
-import { names, arrow, getPages, explain } from './pages.js'
+import { names, arrow, getPages, explain, projectPlates, researchPlates, art } from './pages.js'
+import { installNotes, recordLeaf } from './research.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
 import { startBook } from './book3d.js'
+import { createMusic } from './music.js'
+import { faces, restoreRuns, runsFor } from './lettering.js'
 
 const book = document.querySelector('#book')
 const spread = document.querySelector('#spread')
@@ -21,6 +24,8 @@ try {
 const t = (en, es) => (lang === 'es' ? es : en)
 let current = -1
 let stopInstrument
+const music = createMusic(t)
+installNotes(spread,t)
 const audio = new Audio(asset('art/page-turn.mp3'))
 audio.volume = 0.35
 function rustle() {
@@ -63,6 +68,7 @@ function toolsMarkup(chapter) {
     <div class="controls">
       ${chapter ? `<a class="previous" href="#${slugAt(chapter - 1)}">${arrow} ${t('Prev', 'Anterior')}</a>` : ''}
       <button id="sound" aria-label="${soundLabel()}" aria-pressed="${sound}">${soundIcon}<span>${soundLabel()}</span></button>
+      ${music?.button() || ''}
       ${chapter ? `<a class="back" href="#contents">${indexLabel()}</a>` : ''}
       <a class="next" href="#${slugAt(chapter + 1) || 'index'}">${chapter === openings.length-1 ? t('Return', 'Inicio') : t('Next', 'Siguiente')} ${arrow}</a>
     </div>`
@@ -95,7 +101,8 @@ function openHash() {
   current = Math.max(0, openings.findIndex(o => o.slug === slug))
   render()
 
-  const isWork = subpage && spread.querySelector('[data-work]')
+  const plate = spread.querySelector('.project-plate')
+  const isWork = !plate && subpage && spread.querySelector('[data-work]')
   const isIndex = slug === 'contents'
   const target = isIndex
     ? spread.querySelector('.contents')
@@ -140,7 +147,8 @@ if (!composing && document.getElementById('codex-edition')) single.addEventListe
 tools.addEventListener('click', (e) => {
   const button = e.target.closest('button')
   if (!button) return
-  if (button.id === 'transcribe') {
+  if (button.id === 'music') music.open()
+  else if (button.id === 'transcribe') {
     const plain = book.dataset.reading !== 'plain'
     book.dataset.reading = plain ? 'plain' : 'original'
     try {
@@ -227,7 +235,7 @@ function move(delta) {
   if (page) location.hash = page
 }
 window.addEventListener('keydown', (e) => {
-  if (editing() || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input,textarea,select')) return
+  if (editing() || music?.active || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input,textarea,select')) return
   if (e.key === 'ArrowRight') move(1)
   else if (e.key === 'ArrowLeft') move(-1)
   else if (e.key === 'Home') location.hash = 'index'
@@ -262,7 +270,7 @@ if (composing) {
   // Naming the piece that changed lets the 3D page repaint only around it.
   const changed = (piece) => document.dispatchEvent(new CustomEvent('codex:ink', { detail: piece }))
   window.codexStudio = {
-    defaultWear, heraldry,
+    defaultWear, heraldry, faces, restoreRuns, runsFor,
     paper(leaf,data) {
       if (chapters !== data.chapters) return this.change(data,true)
       useEdition(data)
@@ -273,6 +281,7 @@ if (composing) {
     get openings() { return openings },
     get current() { return openings[current] },
     info, entryKey, roman, projectPage, workPrefix, contentsLimit,
+    plateKeys: [...projectPlates.keys()],
     get works() {
       const tpl = document.createElement('template')
       tpl.innerHTML = getPages(2,t,'','I')[0]
@@ -285,7 +294,8 @@ if (composing) {
       if (p.title) return p.title
       if (p.source === 'blank') return t('Blank page','Página en blanco')
       const tpl = document.createElement('template')
-      tpl.innerHTML = getPages(names.indexOf(p.source),t,'','I')[p.side === 'right'?1:0]
+      tpl.innerHTML = p.record ? recordLeaf(p.record,t,art) : p.plates ? researchPlates(p.side,t) :
+        getPages(names.indexOf(p.source),t,'','I')[p.side === 'right'?1:0]
       return tpl.content.querySelector('h2')?.textContent || t('Page','Página')
     },
     change(data, rebuild, target) {
@@ -313,7 +323,11 @@ if (composing) {
     },
     place(el, edit) { positionPiece(el, edit, single.matches) },
     // A piece about to move or resize is shown by the page as it goes, then painted once it lands.
-    lift(el) { document.dispatchEvent(new CustomEvent('codex:lift', { detail: el })) },
+    lift(el) {
+      const lift = detail => document.dispatchEvent(new CustomEvent('codex:lift', { detail }))
+      lift(el)
+      if (el.nextElementSibling?.matches('.transit svg')) lift(el.nextElementSibling)
+    },
     // Kept at once, so any page rendered meanwhile has it; painted when the piece lands.
     keep(data) {
       if (chapters !== data.chapters) this.change(data, false)

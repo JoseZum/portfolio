@@ -38,9 +38,9 @@ const email = 'josezumbru@gmail.com'
 const writing = 'https://substack.com/@masquebits'
 const linkedin = 'https://www.linkedin.com/in/jos%C3%A9-fabi%C3%A1n-zumbado-ruiz-4ba737368/'
 
-function shield(name, label, url) {
+function shield(name, label, url, caption = '') {
   const target = url.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener noreferrer"'
-  return `<a class="external" href="${url}"${target} draggable="false"><img
+  return `<a class="external" href="${url}"${target} draggable="false">${caption}<img
     src="${asset('art/shield-'+name+'.webp')}" alt="${label}" draggable="false"></a>`
 }
 
@@ -62,6 +62,66 @@ function author(t) {
     ${link(writing, 'Más que Bits')}`,
   ]
 }
+
+function projectReturn(t, slug) {
+  return `<a class="election-return" href="#${slug}"><span aria-hidden="true">☜</span> ${t('Projects','Proyectos')}</a>`
+}
+
+// The T is a headpiece. The S takes the place of the first letter only in the painted reading.
+function electionPlate(t, slug) {
+  const scene = t('Merchants and customers beneath the arches of a market.', 'Mercaderes y compradores bajo los arcos de un mercado.')
+  return `<article class="election-plate project-plate">
+    ${art('tee-margin','election-margin')}${art('tee-foot','election-foot')}
+    ${art('tee-capital-t','election-t')}
+    <h2 class="election-title">TEE Voting System</h2>
+    <p class="election-institution" lang="es">Tribunal Electoral Estudiantil · TEC</p>
+    <img class="election-market" src="${asset('art/tee-market.webp')}" alt="${scene}" draggable="false">
+    ${art('tee-capital-s','election-s work-initial')}
+    <p class="election-copy" data-initial="S" data-drop>${t(
+      'Student voting system with separate records for identities and ballots, eligibility checks and a tally authorized by custodians.',
+      'Sistema de votación electrónica con separación de identidad y sufragio, control de elegibilidad y escrutinio por custodios.',
+    )}</p>
+    ${projectReturn(t, slug)}
+  </article>`
+}
+
+function tournamentPlate(t, slug) {
+  const scene = t('Two competitors face one another in a tournament before a gallery of spectators.',
+    'Dos contrincantes se enfrentan en un torneo ante una tribuna de espectadores.')
+  const rules = [
+    [t('Winner','Ganador'), 'I'],
+    [t('Method','Método'), '+ I'],
+    [t('Round','Asalto'), '+ I'],
+    [t('Perfect pick','Acierto total'), 'III'],
+  ]
+  const rows = rules.map(([label,points]) => `<div>
+    <dt><span class="score-label">${label}</span>
+      <svg viewBox="0 0 60 4" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M2 2H58" stroke="#6b4833" stroke-linecap="round" stroke-width="2.2" stroke-dasharray=".5 10.5"/>
+      </svg>
+    </dt><dd class="score-points">${points}</dd>
+  </div>`).join('')
+  return `<article class="tournament-plate project-plate">
+    ${art('ufc-margin','tourney-margin')}${art('ufc-capital-u','tourney-u')}
+    <h2 class="tourney-title" lang="en">UFC Picks</h2>
+    ${art('ufc-flower','tourney-flower')}
+    <p class="tourney-subtitle" lang="en">Ultimate Fighting Championship</p>
+    <img class="tourney-scene" src="${asset('art/ufc-tournament.webp')}" alt="${scene}" draggable="false">
+    ${art('ufc-capital-a','tourney-a work-initial')}
+    <p class="tourney-copy" data-initial="A" data-drop>${t(
+      'A distributed platform for fight predictions, automated scoring and competitive leaderboards.',
+      'Aplicación de pronósticos de UFC con puntuación automática y clasificación entre jugadores.',
+    )}</p>
+    ${art('ufc-spray-left','tourney-spray left-spray')}${art('ufc-spray-right','tourney-spray right-spray')}
+    ${art('ufc-scroll','score-scroll')}
+    <h3 class="score-title">${t('Scoring','Puntaje')}</h3>
+    ${art('ufc-flower','score-flower left-flower')}${art('ufc-flower','score-flower right-flower')}
+    <dl class="score-table" aria-label="${t('Cumulative points per prediction','Puntos acumulados por pronóstico')}">${rows}</dl>
+    ${projectReturn(t, slug)}
+  </article>`
+}
+
+export const projectPlates = new Map([['tee', electionPlate], ['ufc', tournamentPlate]])
 
 function projects(t, key) {
   const code = t('Source code', 'Código fuente')
@@ -254,13 +314,64 @@ export function explain(stage, t) {
   return `<h3>${romans[stage]}. ${heading}</h3><p>${body}</p>`
 }
 
+export function researchPlates(side, t) {
+  const plate = (name, alt) => `<img class="plate-${name}" src="${asset('art/exo-'+name+'.webp')}" alt="${alt}" draggable="false">`
+  if (side === 'left') return `<article class="exo-models">
+    ${art('flourish','models-flower')}
+    <h2>${t('One signal, two readings', 'Una señal, dos lecturas')}</h2>
+    <section class="model-cnn">
+      <h3>${t('CNN · Local patterns', 'CNN · Patrones locales')}</h3>
+      ${plate('cnn',t('Five windows over the light curve feed into a single prediction.', 'Cinco ventanas sobre la curva de luz se combinan en una predicción.'))}
+      <p>${t(
+        'A filter slides along the curve, looking for the same shape in different places.',
+        'Un filtro recorre la curva y busca una misma forma en distintos tramos.',
+      )}</p>
+    </section>
+    <button class="models-divider" type="button" data-gloss="curve" aria-haspopup="dialog">TIC 310002617 · ${t('7.94 days','7,94 días')}</button>
+    <section class="model-mamba">
+      <h3>${t('Mamba · Selective memory', 'Mamba · Memoria selectiva')}</h3>
+      ${plate('mamba',t('Each blue seal passes information to the next along the same light curve.', 'Cada sello azul pasa información al siguiente a lo largo de la misma curva.'))}
+      <p>${t(
+        'At each step, Mamba chooses what to keep from earlier readings and what to forget.',
+        'En cada paso, Mamba decide qué recordar de las mediciones anteriores y qué olvidar.',
+      )}</p>
+    </section>
+  </article>`
+  return `<article class="exo-atlas">
+    ${plate('passage',t(
+      'Five positions of one planet. Starlight dips as the planet passes in front of the star, then returns to its original level.',
+      'Cinco posiciones de un mismo planeta. El brillo baja al pasar por delante de la estrella y recupera su nivel al salir.',
+    ))}
+    ${art('exo-roll','atlas-scroll illumination')}
+    <h2>${t('Anatomy of a transit', 'Anatomía del tránsito')}</h2>
+    <p class="atlas-y">${t('Brightness', 'Brillo')}</p>
+    <p class="atlas-span">${t('Duration','Duración')}</p>
+    <p class="atlas-x">${t('Time', 'Tiempo')}</p>
+    <p class="atlas-caption">${t(
+      'Five views of one planet, from entry to exit.',
+      'Un planeta en cinco instantes, de entrada a salida.',
+    )}</p>
+  </article>`
+}
+
 function research(t) {
+  const scene = t('An astronomer measures the stars from a stone tower opposite the Château de Saumur.',
+    'Un astrónomo mide las estrellas desde una torre frente al castillo de Saumur.')
   return [
-    `<p class="opening">${t('A star dims for a few hours. Did a planet cross its face, or did something else fool the telescope?', 'Una estrella pierde brillo durante unas horas. ¿Pasó un planeta frente a ella o algo más engañó al telescopio?')}</p>
-    <p>${t('At TEC, Jeremmy Aguilar Villanueva and I tested whether Mamba could tell confirmed planets from false positives using 18,000 brightness measurements per TESS light curve.', 'En el TEC, Jeremmy Aguilar Villanueva y yo probamos si Mamba podía distinguir planetas confirmados de falsos positivos con 18 000 mediciones de brillo por curva de luz de TESS.')}</p>
-    <p>${t('On our test set, the five-model ensemble reached a ROC AUC of 0.806. The single-branch CNN scored 0.604.', 'En nuestra prueba, el conjunto de cinco modelos obtuvo un AUC ROC de 0,806. La CNN de una rama obtuvo 0,604.')}</p>
-    ${repo('ExoMamba', t('Read the study', 'Leer el estudio'))}`,
-    instrument(t),
+    `<article class="exo-study">
+      ${art('exo-margin','exo-vine')}
+      ${art('exo-capital-e','exo-e work-initial')}
+      <h2 data-initial="E" data-drop>ExoMamba</h2>
+      <p class="exo-subtitle">${t('Deep learning for exoplanet detection','Aprendizaje profundo para detectar exoplanetas')}</p>
+      <img class="exo-watch" src="${asset('art/exo-watch.webp')}" alt="${scene}" draggable="false">
+      <p class="exo-account">${t(
+        'At TEC, Jeremmy Aguilar Villanueva and I tested whether Mamba could distinguish confirmed planets from false positives in TESS light curves.',
+        'En el TEC, Jeremmy Aguilar Villanueva y yo probamos si Mamba podía distinguir planetas confirmados de falsos positivos en las curvas de luz de TESS.',
+      )}</p>
+      <p class="exo-results">${t('Test AUC · Mamba ensemble 0.806 · CNN 0.604','AUC de prueba · Mamba (×5) 0,806 · CNN 0,604')}</p>
+      ${shield('github', 'GitHub', github + 'ExoMamba', t('Read story', 'Leer la historia'))}
+    </article>`,
+    instrument(t,art),
   ]
 }
 
@@ -282,12 +393,12 @@ export function getPages(chapter, t, key, number, menu) {
   if (!chapter) return index(t, menu)
   const source = names[chapter]
   if (source === 'armorial') return [armorialPage('left'),armorialPage('right')]
-  const [left, right] = {author,projects,systems,research,contact}[source](t,key)
+  if (source === 'research') return research(t)
+  const [left, right] = {author,projects,systems,contact}[source](t,key)
   const label = {
     author: t('The Author', 'El autor'),
     projects: t('Selected Works', 'Proyectos'),
     systems: t('An order’s journey', 'El viaje de un pedido'),
-    research: 'ExoMamba',
     contact: t('Correspondence', 'Correspondencia'),
   }[source]
   return [
