@@ -65,7 +65,8 @@ function author(t) {
 }
 
 function projectReturn(t, slug) {
-  return `<a class="election-return" href="#${slug}"><span aria-hidden="true">☜</span> ${t('Projects','Proyectos')}</a>`
+  const label = slug.includes('/') ? t('Project details','Ver proyecto') : slug === 'contents' ? t('Contents','Índice') : t('Projects','Proyectos')
+  return `<a class="election-return" href="#${slug}"><span aria-hidden="true">☜</span> ${label}</a>`
 }
 
 // The T is a headpiece. The S takes the place of the first letter only in the painted reading.

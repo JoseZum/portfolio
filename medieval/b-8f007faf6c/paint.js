@@ -20,6 +20,20 @@ const svgs = new WeakMap()
 const edited = new Map()
 // Retain the current armorial spread and its neighbours, not the whole atlas.
 const insignia = new Map()
+// A few decoded miniatures for the leaves nearest the reader. Keep the original <img> for
+// layout and as a fallback after eviction, without pinning a bitmap for every page on mobile.
+const miniatures = []
+async function decodeMiniature(entry) {
+  const { img } = entry
+  if (img.naturalWidth * img.naturalHeight < 400000) return
+  entry.picture = await createImageBitmap(img)
+  miniatures.push(entry)
+  if (miniatures.length > 6) {
+    const oldest = miniatures.shift()
+    oldest.picture.close()
+    oldest.picture = oldest.img
+  }
+}
 function load(src, mask) {
   const cache = mask || src.startsWith('data:') ? edited :
     src.startsWith('blob:') && src.endsWith('.svg') ? insignia : images
@@ -35,6 +49,10 @@ function load(src, mask) {
   const img = new Image()
   img.src = asset(src)
   const entry = {img, picture:img, ready:img.decode().catch(() => {})}
+  if (!mask && img.src.endsWith('.webp') && document.documentElement.hasAttribute('data-phone') && window.createImageBitmap) {
+    // Reuse the same decode across colour, relief and the GPU upload.
+    entry.ready = entry.ready.then(() => decodeMiniature(entry)).catch(() => {})
+  }
   if (mask) {
     const alpha = new Image()
     alpha.src = mask
@@ -75,7 +93,10 @@ function relief(entry) {
   if (entry.relief) return entry.relief
   const gilded = GILDED.test(entry.img.src)
   const { img } = entry
-  const scale = Math.min(1, 1840 / Math.max(img.naturalWidth, img.naturalHeight))
+  // Keep the original miniature in colour. Its relief only needs to resolve the surface grain.
+  const limit = document.documentElement.hasAttribute('data-phone') ?
+    (img.src.endsWith('.svg') ? 320 : 768) : 1840
+  const scale = Math.min(1, limit / Math.max(img.naturalWidth, img.naturalHeight))
   const w = Math.max(1, Math.round(img.naturalWidth * scale))
   const h = Math.max(1, Math.round(img.naturalHeight * scale))
   const src = surface(w, h).getContext('2d', { willReadFrequently: true })
@@ -496,10 +517,18 @@ function drawOp(ctx, op, layer) {
     case 'svg': {
       if (!op.image?.naturalWidth) break
       const { x, y, w, h } = op.g
-      if (layer === 'albedo') ctx.drawImage(op.image, x, y, w, h)
+      // Large diagrams can contain thousands of paths. Rasterize them once for all three layers.
+      if (!op.raster && w * h > 160000) {
+        op.raster = surface(Math.ceil(w), Math.ceil(h))
+        op.raster.getContext('2d').drawImage(op.image, 0, 0, op.raster.width, op.raster.height)
+      }
+      const source = op.raster || op.image
+      // Like the painted miniatures, a scroll can cover previously laid ink.
+      if (layer === 'albedo' && op.el.classList.contains('illumination')) ctx.globalCompositeOperation = 'source-over'
+      if (layer === 'albedo') ctx.drawImage(source, x, y, w, h)
       else {
         op.sil ??= {}
-        op.sil[level] ??= silhouette(op.image, w, h, level)
+        op.sil[level] ??= silhouette(source, w, h, level)
         ctx.drawImage(op.sil[level], x, y, w, h)
       }
       break
