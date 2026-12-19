@@ -26,7 +26,8 @@ const dest = path.join(site, build)
 fs.mkdirSync(dest)
 const files = ['index.html', 'sources.html', 'codex.css', ':(glob)*.js', 'art', 'fonts']
 const tar = execFileSync('git', ['-C', repo, 'archive', '--format=tar', 'medieval', '--', ...files], { maxBuffer: 1 << 30 })
-execFileSync('tar', ['-x', '-f', '-', '-C', dest], { input: tar, maxBuffer: 1 << 30 })
+// Unpacked from inside the folder: Git Bash's tar cannot read a Windows path given to -C.
+execFileSync('tar', ['-x', '-f', '-'], { cwd: dest, input: tar, maxBuffer: 1 << 30 })
 
 // The modules reader.js imports at once, asked for together rather than one level at a time.
 const modules = new Set()
