@@ -152,6 +152,15 @@ test('Architecture fits a single leaf and each shield explains its route in both
     await expect(page.locator('.verso .mappa')).toHaveCount(0)
     await expect(chart.locator('.mappa-ground')).toHaveJSProperty('complete', true)
     await expect(chart.locator('.mappa-ground')).toBeVisible()
+    await expect(chart.locator('.mappa-ground')).toHaveAttribute('src', 'art/coast-' + key + '.webp')
+    await expect(chart.locator('.mappa-town')).toHaveCount(5)
+    await expect(chart.locator('.mappa-cut[src="art/chart-rose.webp"]')).toHaveCount(1)
+    await chart.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+    const lit = chart.locator('.mappa-roads [data-link][opacity="1"]')
+    await expect(lit).toHaveCount(5)
+    const routes = key === 'tee' ?
+      [['next-express'], ['next-entra', 'express-entra'], ['express-postgres'], ['express-grafana'], ['express-postgres']] :
+      [['next-api'], ['next-media'], ['api-atlas'], ['scraper-media','scraper-atlas'], ['api-atlas','scraper-atlas']]
     await expect(page.locator('.verso .election-return')).toHaveAttribute('href', '#projects/' + key)
     const places = chart.locator('button')
     await expect(places).toHaveCount(5)
@@ -160,6 +169,7 @@ test('Architecture fits a single leaf and each shield explains its route in both
       await places.nth(i).click()
       await expect(chart.locator('[aria-pressed=true]')).toHaveCount(1)
       await expect(chart.locator('.mappa-legend')).not.toHaveText(hint)
+      expect(await lit.evaluateAll(roads => roads.map(r => r.dataset.link))).toEqual(routes[i])
       expect(await places.nth(i).evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     }
     await page.locator('button[lang=es]').click()
@@ -172,6 +182,7 @@ test('Architecture fits a single leaf and each shield explains its route in both
     await page.goBack()
     await expect(places.last()).toHaveAttribute('aria-pressed', 'true')
     await places.last().click()
+    await expect(lit).toHaveCount(5)
     await expect(chart.locator('.mappa-legend')).toContainText('Elegí un escudo')
     await page.locator('button[lang=en]').click()
     await page.locator('.election-return').click()

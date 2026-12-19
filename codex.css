@@ -1984,26 +1984,28 @@ a.addition { color: var(--rubric); text-decoration: underline; text-underline-of
   margin-bottom: 1.5cqw;
 }
 .mappa-chart { position: relative; aspect-ratio: 1; }
-.mappa-ground { display: block; width: 100%; height: 100%; opacity: .91; pointer-events: none; }
+.mappa-ground, .mappa-roads { display: block; width: 100%; height: 100%; pointer-events: none; }
+.mappa-roads { position: absolute; inset: 0; }
+.mappa-cut { position: absolute; pointer-events: none; transform: translateY(-50%); }
 .mappa-station {
   position: absolute;
-  transform: translate(-50%, -50%);
-  width: 35%;
-  height: 13.7%;
-  display: grid;
-  grid-template-columns: 6cqw 1fr;
-  grid-template-rows: 1fr 1fr;
-  padding: 1.35cqw 1.6cqw 2.1cqw 1.9cqw;
+  width: 30%;
+  height: 10.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: .46cqw;
   white-space: nowrap;
-  color: #301a0c;
+  color: #271407;
 }
-.mappa-scroll { width: 100%; height: 100%; inset: 0; color: #fff8dc; }
-.mappa-crest { position: relative; width: 100%; align-self: center; grid-row: 1 / 3; pointer-events: none; }
-.mappa-place { position: relative; align-self: end; font: 600 3.8cqw/1 var(--body); }
-.mappa-tee .mappa-station:last-child .mappa-place, .mappa-ufc [data-station="1"] .mappa-place { font-size: 3.45cqw; }
-.mappa-host { position: relative; font: italic 2.95cqw/1.05 var(--body); }
-.mappa-station:is(:hover, :focus-visible, [aria-pressed=true]) .mappa-place { color: #9f1b0d; text-decoration: underline; }
-.mappa-station[aria-pressed=true] .mappa-scroll { color: #ffda79; }
+.mappa-station img { bottom: 100%; height: auto; pointer-events: auto; }
+.mappa-crest { width: 20%; }
+.mappa-place { font: 600 4.05cqw/1 var(--body); }
+.mappa-host { font: italic 3.18cqw/1.05 var(--body); color: #632516; }
+.mappa-station:is(:focus-visible, [aria-pressed=true]) .mappa-place { color: #8f180e; text-decoration: underline; text-underline-offset: .12em; }
+@media (hover:hover) {
+  .mappa-station:hover .mappa-place { color: var(--rubric); text-decoration: underline; }
+}
 .mappa-key { margin-top: 1.1cqw; }
 .mappa-route { font: 600 3.35cqw/1.15 var(--body); color: var(--rubric); }
 .mappa-legend { margin-top: .55cqw; font: italic 3.25cqw/1.06 var(--body); text-wrap: balance; }

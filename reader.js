@@ -241,7 +241,7 @@ document.addEventListener('click', async (e) => {
     else location.hash = same.hash
   }
   const station = e.target.closest('[data-station]')
-  if (station) selectStation(station)
+  if (station) selectStation(station, t)
   const stage = e.target.closest('[data-stage]')
   if (stage) {
     const leaf = stage.closest('.leaf')

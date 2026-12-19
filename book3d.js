@@ -2127,8 +2127,19 @@ export function startBook(env) {
       const dx = e.clientX - g.x, dy = e.clientY - g.y, dt = performance.now() - g.t
       const scale = visualViewport?.scale || 1
       if (Math.max(g.moved, Math.hypot(dx, dy)) * scale < 9 && dt < 320) {
-        if (g.link) {
+        const now = performance.now()
+        // Large, tappable towns also cover the middle of the map. Keep the book's
+        // double-tap zoom available there, without combining taps on different towns.
+        const town = g.link?.matches?.('[data-station]') ? g.link : null
+        if ((!g.link || town) && lastTap && town === lastTap.town && now - lastTap.t < 340 &&
+            Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) * scale < 32) {
           lastTap = null
+          if (leafView.mode === 'leaf' && upright()) leafView.mode = 'whole'
+          else Object.assign(leafView, { mode: 'leaf', side: ray(e.clientX, e.clientY)[0] < 0 ? -1 : 1 })
+          return wake()
+        }
+        if (g.link) {
+          lastTap = town ? { t: now, x: e.clientX, y: e.clientY, town } : null
           // Chrome can omit click after a cancelled swipe, even with a complete tap on a link.
           // Only recover internal links and map keys where the finger landed and lifted on the same target.
           const link = g.link
@@ -2144,16 +2155,9 @@ export function startBook(env) {
           }
           return
         }
-        const now = performance.now()
-        if (lastTap && now - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) * scale < 32) {
-          lastTap = null
-          if (leafView.mode === 'leaf' && upright()) leafView.mode = 'whole'
-          else Object.assign(leafView, { mode: 'leaf', side: ray(e.clientX, e.clientY)[0] < 0 ? -1 : 1 })
-          return wake()
-        }
         const edge = zone(ray(e.clientX, e.clientY))
         if (!zoomed() && edge?.grab && !turn) return advance(edge.sheet.side)
-        lastTap = { t: now, x: e.clientX, y: e.clientY }
+        lastTap = { t: now, x: e.clientX, y: e.clientY, town }
         return
       }
       lastTap = null
