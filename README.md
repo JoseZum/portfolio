@@ -1,6 +1,6 @@
 # Medieval · José Fabián Zumbado Ruiz
 
-Portafolio bilingüe en forma de códice. La primera doble página reúne el ex libris y el índice de capítulos. Las láminas, las fuentes y el sonido se sirven desde el sitio. El libro y el editor también funcionan sin conexión.
+Portafolio bilingüe en forma de códice, publicado en [jose-zumbado.com/medieval](https://jose-zumbado.com/medieval). La primera doble página reúne el ex libris y el índice de capítulos. Las láminas, las fuentes y el sonido se sirven desde el sitio. El libro y el editor también funcionan sin conexión.
 
 ## Armorial de la versión 11
 
@@ -42,7 +42,7 @@ Los archivos de `art/opening` ya están preparados. Solo necesitás Sharp si que
 
 ## Editar con el mouse
 
-Abrí [Medieval-Editor.html](snapshots/medieval-mapas-v1/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. Esta versión agrega los mapas de TEE Voting y UFC Picks; la [versión 11](snapshots/medieval-studio-v11/Medieval-Editor.html) conserva el libro sin ellos, la [versión 10](snapshots/medieval-studio-v10/Medieval-Editor.html) conserva el libro antes del Armorial y la [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva la presentación anterior.
+Abrí [Medieval-Editor.html](snapshots/medieval-v18/Medieval-Editor.html) con Chrome o Edge. Funciona sin servidor. Las herramientas están en tu copia privada. Esta versión reúne los mapas de TEE Voting y UFC Picks con el tratado de ExoMamba; la [versión con mapas](snapshots/medieval-mapas-v1/Medieval-Editor.html) no trae el tratado, la [versión 11](snapshots/medieval-studio-v11/Medieval-Editor.html) conserva el libro sin ellos, la [versión 10](snapshots/medieval-studio-v10/Medieval-Editor.html) conserva el libro antes del Armorial y la [versión 9](snapshots/medieval-studio-v9/Medieval-Editor.html) conserva la presentación anterior.
 
 1. Elegí un capítulo abajo. En Proyectos y Sistemas hay otro selector para cambiar de proyecto o paso. Con **EN** y **ES** elegís qué texto querés editar.
 2. Hacé clic sobre una línea para escribir o usá el cuadro de texto. Arrastrá el círculo para mover y el cuadrado para cambiar el tamaño. Mientras arrastrás o escribís, la pieza se ve plana sobre la hoja. La tinta, el relieve y la luz del libro 3D se aplican al soltarla o al hacer una pausa. En **On this page** podés seleccionar algo que quedó tapado y restaurar un elemento original eliminado.
@@ -85,7 +85,7 @@ La portada y el índice permanecen al principio. El índice enlaza a los capítu
 
 **Export site** descarga un `index.html` autónomo con el lector público. Abrilo para revisar la entrega o publicalo en un sitio estático. La exportación no modifica el repositorio ni publica automáticamente. La animación de las hojas y la lógica del simulador siguen definidas en el código.
 
-Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v11.html` desde la raíz. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
+Para reconstruir el editor de esta versión, ejecutá `node tools/portable.cjs --studio --front=manuscript ../Entrega/Medieval-Editor-v18.html` desde la raíz. `--fonts=../fonts` suma tu carpeta de fuentes. `--music=../Medieval-Assets/Musica/playlist.json` incluye la música en una copia privada: la herramienta solo la guarda fuera del repositorio, y el lector público no tiene reproductor. Podés elegir también `--front=copy` o `--front=classic`. Sin parámetro de portada, el editor se inicia con el diseño clásico por compatibilidad con los borradores anteriores.
 
 ## Abrir en local
 
@@ -151,6 +151,15 @@ Las pruebas recorren la versión de escritorio en Chrome y la vista táctil en W
 
 ## Versiones y despliegue
 
-La rama local `Brutalist` guarda la edición original, incluidos los cambios locales de IA. La rama `medieval` parte de ese snapshot y sirve el nuevo códice en la raíz. Las etiquetas `medieval-v1`, `medieval-v2` y `medieval-v3` marcan cada entrega, y [snapshots](snapshots) guarda su copia autónoma. Conserva las rutas anteriores en [software/](software/) y [ai/](ai/).
+La rama local `Brutalist` guarda la edición original, incluidos los cambios locales de IA. La rama `medieval` parte de ese snapshot y sirve el nuevo códice en la raíz. Las etiquetas `medieval-v*`, `medieval-studio*` y `medieval-mapas-v1` marcan cada entrega, y [snapshots](snapshots) guarda su copia autónoma. Conserva las rutas anteriores en [software/](software/) y [ai/](ai/).
 
-Para desplegar en Vercel, usá la raíz de este repositorio como sitio estático, sin comando de compilación. [vercel.json](vercel.json) conserva las rutas anteriores y [.vercelignore](.vercelignore) excluye los archivos de pruebas. Para otro servidor estático, serví los archivos en la raíz del dominio con los tipos MIME de JS, CSS, WOFF2, WebP y MP3. Los enlaces a capítulos usan fragmentos de URL y no precisan reglas de reescritura.
+La rama `main` es el sitio de [jose-zumbado.com](https://jose-zumbado.com). Vercel la despliega en cada push y conserva el portafolio anterior en `/software` y `/ai`. El códice vive en la carpeta `medieval/` de `main`, que su `vercel.json` sirve en [jose-zumbado.com/medieval](https://jose-zumbado.com/medieval). Para publicar la rama `medieval`, ejecutá esto desde un worktree de `main`, como `git worktree add ../software-portfolio-main main`:
+
+```bash
+rm -rf medieval && mkdir medieval
+git archive medieval -- index.html sources.html codex.css ':(glob)*.js' art fonts | tar -x -C medieval
+sed -i 's|<meta charset="utf-8" />|&<base href="/medieval/" />|' medieval/index.html
+git add -A medieval && git commit -m "Publish the medieval codex <etiqueta>" && git push origin main
+```
+
+Vercel quita la barra final de las rutas, así que `index.html` la repone en `/medieval` antes de cargar nada relativo, y la copia publicada lleva `<base>` para que Chrome no precargue desde la raíz. Para otro servidor estático, serví esos mismos archivos con los tipos MIME de JS, CSS, WOFF2, WebP y MP3. Los enlaces a capítulos usan fragmentos de URL y no precisan reglas de reescritura.
