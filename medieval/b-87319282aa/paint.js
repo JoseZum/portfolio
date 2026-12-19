@@ -75,7 +75,10 @@ function relief(entry) {
   if (entry.relief) return entry.relief
   const gilded = GILDED.test(entry.img.src)
   const { img } = entry
-  const scale = Math.min(1, 1840 / Math.max(img.naturalWidth, img.naturalHeight))
+  // Keep the original miniature in colour. Its relief only needs to resolve the surface grain.
+  const limit = document.documentElement.hasAttribute('data-phone') ?
+    (img.src.endsWith('.svg') ? 320 : 768) : 1840
+  const scale = Math.min(1, limit / Math.max(img.naturalWidth, img.naturalHeight))
   const w = Math.max(1, Math.round(img.naturalWidth * scale))
   const h = Math.max(1, Math.round(img.naturalHeight * scale))
   const src = surface(w, h).getContext('2d', { willReadFrequently: true })
@@ -496,10 +499,16 @@ function drawOp(ctx, op, layer) {
     case 'svg': {
       if (!op.image?.naturalWidth) break
       const { x, y, w, h } = op.g
-      if (layer === 'albedo') ctx.drawImage(op.image, x, y, w, h)
+      // Large diagrams can contain thousands of paths. Rasterize them once for all three layers.
+      if (!op.raster && w * h > 160000) {
+        op.raster = surface(Math.ceil(w), Math.ceil(h))
+        op.raster.getContext('2d').drawImage(op.image, 0, 0, op.raster.width, op.raster.height)
+      }
+      const source = op.raster || op.image
+      if (layer === 'albedo') ctx.drawImage(source, x, y, w, h)
       else {
         op.sil ??= {}
-        op.sil[level] ??= silhouette(op.image, w, h, level)
+        op.sil[level] ??= silhouette(source, w, h, level)
         ctx.drawImage(op.sil[level], x, y, w, h)
       }
       break

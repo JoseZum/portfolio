@@ -99,7 +99,9 @@ const cache = new Map()
 function shieldURL(symbol,pigment,form) {
   const key = symbol+'-'+pigment+'-'+form
   if (!cache.has(key)) {
-    const blob = new Blob([shieldSVG(symbol,pigment,form)],{type:'image/svg+xml'})
+    // The small engraving keeps the heraldry without running a turbulence filter on every shield.
+    const small = document.documentElement.hasAttribute('data-phone')
+    const blob = new Blob([shieldSVG(symbol,pigment,form,small)],{type:'image/svg+xml'})
     cache.set(key,URL.createObjectURL(blob)+'#'+key+'.svg')
   }
   return cache.get(key)

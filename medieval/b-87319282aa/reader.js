@@ -275,19 +275,21 @@ let touch
 spread.addEventListener(
   'touchstart',
   (e) => {
-    touch = !editing() && !document.documentElement.classList.contains('gl') &&
-      !e.target.closest('a,button,input,label') && e.touches.length === 1 ? e.touches[0] : null
+    touch = !editing() && !document.documentElement.matches('.gl, [data-phone]') &&
+      !e.target.closest('a,button,input,label,textarea,select') && e.touches.length === 1 ? e.touches[0] : null
   },
   { passive: true },
 )
+spread.addEventListener('touchcancel', () => { touch = null }, { passive: true })
 spread.addEventListener(
   'touchend',
   (e) => {
-    if (!touch || !window.getSelection().isCollapsed) return
-    const dx = touch.clientX - e.changedTouches[0].clientX
-    const dy = touch.clientY - e.changedTouches[0].clientY
-    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.7) move(Math.sign(dx))
+    const start = touch
     touch = null
+    if (!start || !window.getSelection().isCollapsed || window.visualViewport?.scale > 1.01) return
+    const dx = start.clientX - e.changedTouches[0].clientX
+    const dy = start.clientY - e.changedTouches[0].clientY
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.7) move(Math.sign(dx))
   },
   { passive: true },
 )
