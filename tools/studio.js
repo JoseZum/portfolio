@@ -13,6 +13,7 @@ let doc, win, api, selected = null, side = 'left', guide, reading = false
 let pen = null, uploadFor, fitRequest, rendering = false
 const past = [], future = []
 const iconPaths = {
+  folder:'M3 6h7l2 2h9v12H3zM3 10h18',
   shield:'M4 3h16v9q0 6-8 10-8-4-8-10z',
   shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.7 0 3-1.4 4-3m4-6c1.1-1.7 2.4-3 4-3h3m-3-3 3 3-3 3',
   eraser:'M4 14l9-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-4-4a2 2 0 0 1 0-3ZM9 9l8 8m-6 4h10',
@@ -97,30 +98,41 @@ const id = () => crypto.randomUUID?.() || (Date.now().toString(36) + Math.random
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c')
 // Offline editions only carry the displayed opening. Keep both sets of original
 // plates in editable copies so switching and undo still work without a server.
-function readerHTML() {
+const scoreTag = '<script type="application/json" id="codex-score">'
+const scoreAt = source.indexOf(scoreTag)
+const scoreEnd = scoreAt<0 ? -1 : source.indexOf('</'+'script>',scoreAt)
+const silentBook = scoreAt<0 ? source : source.slice(0,scoreAt)+source.slice(scoreEnd+9)
+// Keep the audio out of srcdoc. The frame only asks for it when the score is opened.
+if (scoreAt>=0) frame.readScore = ()=>JSON.parse(source.slice(scoreAt+scoreTag.length,scoreEnd))
+function readerHTML(privateCopy) {
   const front=draft.front || 'classic'
-  return source.replace(/,"art\/opening\/([\w-]+)\.webp":\["image\/webp","[^"]+"\]/g,
-    (record,name) => front!=='classic' && name.startsWith('copy-')===(front==='copy') ? record : '')
+  const html = privateCopy ? source : silentBook
+  return html.replace(/,"art\/opening\/([\w-]+)\.webp":\["image\/webp","[^"]+"\]/g,
+    (record,name) => name==='rete' || (front!=='classic' && name.startsWith('copy-')===(front==='copy')) ? record : '')
 }
-function download(editable) {
-  const data = encode(editable ? {...draft,id:id()} : draft)
+function download(editable,privateCopy=false) {
+  const data = encode(editable ? {...draft,id:id()} : withUsedFonts(draft))
   // These markers occur in the static shell before the inline editor script.
   const after = marker => template.indexOf(marker) + marker.length
   const projectAt = after('id="project">'), bookAt = after('id="source">')
-  const html = editable ? source : readerHTML()
+  const html = editable ? source : readerHTML(privateCopy)
   const head = html.indexOf('<head>') + 6
   const parts = editable
     ? [template.slice(0,projectAt),data,template.slice(projectAt,bookAt),packedBook,template.slice(bookAt)]
     : [html.slice(0,head),'<script type="application/json" id="codex-edition">',data,'</'+'script>',html.slice(head)]
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob(parts, {type:'text/html;charset=utf-8'}))
-  a.download = editable ? 'Medieval-Editor.html' : 'index.html'
+  a.download = editable ? 'Medieval-Editor.html' : privateCopy ? 'Medieval-Private.html' : 'index.html'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
-  tell(editable ? 'Editable HTML ready. Open it to continue later.' : 'Reader exported as index.html, without editing controls.')
+  tell(editable ? 'Editable HTML ready. Open it to continue later.' : privateCopy ?
+    'Private reader saved with the soundtrack.' : 'Public reader exported without private music or editing controls.')
 }
 on('save', () => download(true))
 on('export', () => download(false))
+$('privateBook').hidden = scoreAt < 0
+if (scoreAt >= 0) $('export').title = 'Export the public reader without the soundtrack'
+on('privateBook',()=>download(false,true))
 on('info', () => $('about').showModal())
 
 // Store only the changed record on each gesture. Untouched pictures are shared by undo states.
@@ -202,6 +214,7 @@ function endTyping() {
     el.removeAttribute('contenteditable')
     el.removeAttribute('spellcheck')
     win.getSelection()?.removeAllRanges()
+    api.restoreRuns(el,draft.changes[el.dataset.piece],lang())
   }
   // A page written anew since has painted everything already.
   const line = typing?.el || el
@@ -210,6 +223,7 @@ function endTyping() {
   typing = null
 }
 function choose(el, reveal = false) {
+  clearFontGroup()
   if (selected !== el?.dataset.piece) {
     endTyping()
     group = ''
@@ -283,6 +297,7 @@ function show() {
   $('properties').hidden = !selected
   $('welcome').hidden = !!selected
   showWear()
+  syncFonts()
   if (selected) {
     const photo = isPhoto(el), shield = el.classList.contains('bearing')
     const numbered = el.hasAttribute('data-automatic')
@@ -293,6 +308,7 @@ function show() {
     $('moveAcross').hidden = !selected.startsWith('add-')
     $('moveAcross').textContent = side === 'left' ? 'Move to right page' : 'Move to left page'
     $('words').hidden = photo || shield
+    $('fontField').hidden = photo
     $('editShield').hidden = !shield
     $('picture').hidden = !photo
     $('language').textContent = language
@@ -302,7 +318,7 @@ function show() {
     if (document.activeElement !== $('url')) $('url').value = canLink ? anchor.href : ''
     if (!photo) {
       if (document.activeElement !== $('copy')) $('copy').value = el.textContent
-      $('font').value = record().font || ''
+      $('font').value = el.dataset.lettering || ''
       for (const button of document.querySelectorAll('[data-color]')) pressed(button, (record().color || '') === button.dataset.color)
     } else {
       $('alt').value = el.alt
@@ -350,7 +366,10 @@ function list() {
         commit({...draft,changes})
         rebuild()
       }
-    } else button.onclick = () => choose(el, true)
+    } else button.onclick = e => {
+      if ((e.ctrlKey || e.metaKey) && !isPhoto(el)) groupFont(el)
+      else choose(el,true)
+    }
     if (isPhoto(el) && el.style.display !== 'none') {
       const row = document.createElement('div'), eraser = document.createElement('button')
       row.className = 'imageRow'
@@ -392,9 +411,13 @@ function variants() {
     options.value = variantLeaf.querySelector('[data-stage][aria-pressed=true]').dataset.stage
   } else if (variantLeaf) {
     const links = (variantLeaf.querySelector('.works') ? variantLeaf : spread()).querySelectorAll('.works a[href]')
+    const hasPlate = spread().querySelector('.project-plate')
+    const hasIndex = hasPlate || links.length && spread().querySelector('[data-work]')
+    if (hasIndex) options.add(new Option(lang()==='es' ? 'Lista de proyectos' : 'Project list', chapter()))
     if (links.length) {
       for (const a of links) options.add(new Option(a.querySelector('.work-name').textContent, a.hash.slice(1)))
-      options.value = [...links].find(a=>a.hasAttribute('aria-current'))?.hash.slice(1)
+      options.value = hasIndex && !win.location.hash.includes('/') ? chapter() :
+        [...links].find(a=>a.hasAttribute('aria-current'))?.hash.slice(1)
     } else if (variantLeaf.dataset.work) {
       for (const [key,name] of api.works) options.add(new Option(name,chapter()+'/'+key))
       options.value = chapter()+'/'+variantLeaf.dataset.work
@@ -405,7 +428,7 @@ function variants() {
 function syncPage() {
   if (!api) return
   endTyping()
-  if (!rendering) selected = null
+  if (!rendering) { selected = null; clearFontGroup() }
   menuOptions()
   show()
 }
@@ -417,7 +440,9 @@ $('chapter').onchange = e => page(e.target.value)
 on('prev', () => page($('chapter').options[$('chapter').selectedIndex-1].value))
 on('next', () => page($('chapter').options[$('chapter').selectedIndex+1].value))
 $('variant').onchange = e => {
-  const target = variantLeaf.querySelector('.diagram') ? variantLeaf : spread().querySelector('[data-work]')
+  if (e.target.value===chapter()) return page(chapter())
+  const plate = api.plateKeys.includes(e.target.value.split('/')[1]) && spread().querySelector('.projects.layout-left')
+  const target = variantLeaf.querySelector('.diagram') ? variantLeaf : plate || spread().querySelector('[data-work]')
   side = target?.classList.contains('verso') ? 'left' : 'right'
   if (e.target.value.includes('/')) api.page(e.target.value)
   else api.stage(e.target.value,variantLeaf)
@@ -512,7 +537,7 @@ $('size').oninput = () => setSize(+$('size').value/100)
 $('angle').oninput = () => {
   const el = piece(), angle = +$('angle').value
   api.lift(el)
-  el.style.rotate = angle+'deg'
+  api.place(el, {...record(), angle})
   $('angleOut').value = angle+'°'
   store({angle}, 'angle')
   $('reset').disabled = false
@@ -524,7 +549,7 @@ for (const id of ['size','angle']) $(id).onchange = () => {
   if (el) api.land(el, draft, id === 'size' && !isPhoto(el))
   track()
 }
-$('font').onchange = () => patch({font:$('font').value},'',true)
+$('font').onchange = () => setSelectedFont($('font').value)
 for (const button of document.querySelectorAll('[data-color]')) {
   button.onclick = () => patch({color:button.dataset.color},'',true)
 }
@@ -540,11 +565,20 @@ $('url').onchange = () => {
     $('url').value = piece().closest('a')?.href || ''
     return
   }
-  if (selected) patch({url},'',true)
+  if (!selected) return
+  // A caption and its shield can be moved independently but share one address.
+  const parts = piece()?.closest('a.external')?.querySelectorAll('[data-piece]')
+  if (parts?.length > 1) {
+    const changes = {...draft.changes}
+    for (const part of parts) changes[part.dataset.piece] = {...recordFor(part), url}
+    commit({...draft, changes})
+    rebuild()
+  } else patch({url},'',true)
 }
 function write(el, text) {
   if (!el || isPhoto(el)) return
   el.style.whiteSpace = 'pre-wrap'
+  if (el.dataset.initial) el.toggleAttribute('data-drop', text.startsWith(el.dataset.initial) && leaf().querySelector('.work-initial').style.display!=='none')
   if (el.closest('.mail a')) {
     const mail = el.closest('.mail')
     mail.querySelector('a').href = 'mailto:'+text
@@ -573,6 +607,7 @@ $('copy').oninput = () => {
   // Lifted before the words change, so the leaf is cleaned where the old ones were painted.
   api.lift(el)
   el.textContent = $('copy').value
+  api.restoreRuns(el,record(),lang())
   write(el,el.textContent)
 }
 on('moveAcross', () => {
@@ -638,6 +673,12 @@ function pointerDown(e) {
     show()
     return
   }
+  if (!handle && !moving && !isPhoto(el) && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault()
+    e.stopPropagation()
+    groupFont(el)
+    return
+  }
   if (!handle && !moving && el.isContentEditable) return
   e.preventDefault()
   e.stopPropagation()
@@ -691,6 +732,7 @@ function pointerUp(e) {
   } else if (!moving && !handle && e.type !== 'pointercancel') typeAt(el,e.clientX,e.clientY)
 }
 function keys(e) {
+  if ($('fontDesk').open || doc?.querySelector('#songbook[open]')) return
   if (e.key === 'Escape' && reading) { e.preventDefault();setReading(false);return }
   if (reading || $('about').open || $('naming').open || $('retouch').open || $('library').open || $('shieldMaker').open) return
   if ($('organizer').open && !e.ctrlKey && !e.metaKey) return
@@ -869,7 +911,7 @@ function attach() {
 }
 async function openBook(){
   await restore()
-  const html = source.replace('<head>', () => '<head><script type="application/json" id="codex-edition" data-studio>'+encode(draft)+'</'+'script>')
+  const html = silentBook.replace('<head>', () => '<head><script type="application/json" id="codex-edition" data-studio>'+encode(draft)+'</'+'script>')
   frame.srcdoc = html
   const start = performance.now()
   function ready(){

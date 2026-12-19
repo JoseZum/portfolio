@@ -125,7 +125,7 @@ const hasTransform = (cs) =>
   cs.transform !== 'none' || cs.rotate !== 'none' || cs.scale !== 'none' || cs.translate !== 'none'
 
 // The element's own box before its transform, and that transform in canvas units.
-function geometry(el, cs, box, s) {
+function geometry(el, cs, box, s, measureFlat) {
   let r
   const moved = hasTransform(cs)
   if (moved) {
@@ -133,10 +133,14 @@ function geometry(el, cs, box, s) {
     const saved = [st.transition, st.transform, st.rotate, st.scale, st.translate]
     st.transition = 'none'
     st.transform = st.rotate = st.scale = st.translate = 'none'
-    r = el.getBoundingClientRect()
-    ;[, st.transform, st.rotate, st.scale, st.translate] = saved
-    getComputedStyle(el).transform
-    st.transition = saved[0]
+    try {
+      r = el.getBoundingClientRect()
+      measureFlat?.()
+    } finally {
+      ;[, st.transform, st.rotate, st.scale, st.translate] = saved
+      getComputedStyle(el).transform
+      st.transition = saved[0]
+    }
   } else r = el.getBoundingClientRect()
   const g = { x: (r.left - box.left) * s, y: (r.top - box.top) * s, w: r.width * s, h: r.height * s, m: null }
   if (moved) {
@@ -302,7 +306,7 @@ export function collect(leaf, extras, width) {
   const box = leaf.getBoundingClientRect()
   const s = width / box.width
   const ops = []
-  const walk = (el, alpha) => {
+  const walk = (el, alpha, flat = false) => {
     const cs = getComputedStyle(el)
     if (cs.display === 'none') return
     const a = alpha * parseFloat(cs.opacity)
@@ -333,6 +337,18 @@ export function collect(leaf, extras, width) {
       const g = geometry(el, cs, box, s)
       const t = (el.valueAsNumber - +el.min) / (+el.max - +el.min || 1)
       ops.push({ k: 'range', g, t, color: getComputedStyle(el).getPropertyValue('--rubric').trim() || '#7f1d13', alpha: a, b: bounds(g) })
+      return
+    }
+    // A rotated DOM Range gives axis-aligned boxes, not the baselines of its words.
+    // Measure the marginal note flat, then turn its ink and rule together on the page.
+    if (!flat && el.matches('.ink-aside') && hasTransform(cs)) {
+      const first = ops.length
+      const g = geometry(el, cs, box, s, () => walk(el, alpha, true))
+      const b = bounds(g)
+      for (let i = first; i < ops.length; i++) {
+        ops[i].g = g
+        ops[i].b = b
+      }
       return
     }
     const bg = rgb(cs.backgroundColor)

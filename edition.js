@@ -1,23 +1,23 @@
 import { asset } from './assets.js'
 import { setBearing } from './armorial.js'
+import { applyLettering, registerFonts, restoreRuns } from './lettering.js'
 // Reader-side layout, shared by the editor, the public reader and the pre-painted turn faces.
 // Store deltas against the v3 markup, never HTML copied out of a live or editable document.
 const embedded = document.getElementById('codex-edition')
 export const composing = embedded?.hasAttribute('data-studio') === true
 export let edition = embedded ? JSON.parse(embedded.textContent) : null
+registerFonts(edition?.fonts)
 export function useEdition(next) {
+  if (edition?.fonts !== next?.fonts) registerFonts(next?.fonts)
   edition = next
 }
 
 const copy = [
   'h1 span', 'h2', 'h3', 'p', '.rubric', '.profession', '.incipit', '.number',
-  '.entry-title', '.note', '.numeral', '.work-name', '.gloss', '.text a',
-  '.diagram button', 'figcaption:not(.bearing > figcaption)', '.transit label',
+  '.entry-title', '.note', '.numeral', '.work-name', '.gloss', '.text a', '.election-return', '.exo-study a',
+  '.diagram button', 'figcaption:not(.bearing > figcaption)', '.transit label', '.score-label', '.score-points',
+  '.fieldbook td', '.fieldbook th', '.gloss-link span', '.ink-aside', '.models-divider',
 ].join(',')
-const faces = {
-  blackletter: 'var(--display)', hand: 'var(--hand)', fraktur: 'Fraktur, serif',
-  body: 'var(--body)', roman: 'Garamond, Georgia, serif',
-}
 
 function safeLink(value) {
   if (/^#[a-z0-9/-]+$/i.test(value)) return value
@@ -45,7 +45,14 @@ export function positionPiece(el, change, small) {
     st.setProperty('--bearing-size',size)
   } else if (el.tagName === 'IMG') {
     st.scale = size !== 1 ? String(size) : ''
-    if (change.angle) st.rotate = change.angle+'deg'
+    if (change.angle != null) st.rotate = change.angle+'deg'
+    // A plate and its live drawing share one centre and one set of editing handles.
+    if (el.nextElementSibling?.matches('.transit svg')) {
+      const layer = el.parentElement.style
+      layer.setProperty('--plate-shift', st.translate)
+      layer.setProperty('--plate-scale', st.scale)
+      layer.setProperty('--plate-angle', st.rotate)
+    }
   } else {
     if (size !== 1 && !el.dataset.originalSize) {
       el.dataset.originalSize = parseFloat(getComputedStyle(el).fontSize) * 100 / el.closest('.leaf').clientWidth
@@ -76,6 +83,9 @@ export function decorate(spread, stageLeaf = null) {
     const scope = leaf.dataset.scope
     const ink = leaf.querySelector('.ink')
     const counts = new Map()
+    const pageFont = edition?.changes[leaf.dataset.page+':lettering']?.font ?? edition?.bookFont
+    // Include generated labels (e.g. the live controls on the transit diagram).
+    if (!stageLeaf) applyLettering(leaf,pageFont)
     function add(el, kind, key) {
       const entry = el.closest('[data-entry]')?.dataset.entry
       const id = key ?? scope + ':' + kind + ':' + (entry ?? (counts.get(kind) || 0))
@@ -91,7 +101,11 @@ export function decorate(spread, stageLeaf = null) {
         el.dataset.original = el.textContent
       }
       if (!automatic && edit.removed) {
-        if (el.parentElement.matches('a.external')) el.parentElement.style.display = 'none'
+        const link = el.parentElement
+        if (link.matches('a.external') && ![...link.children].some(child =>
+          child !== el && child.getAttribute('aria-hidden') !== 'true' && child.style.display !== 'none'
+        )) link.style.display = 'none'
+        if (el.nextElementSibling?.matches('.transit svg')) el.nextElementSibling.style.display = 'none'
         el.style.display = 'none'
         return
       }
@@ -110,9 +124,10 @@ export function decorate(spread, stageLeaf = null) {
           el.textContent = str
           el.style.whiteSpace = 'pre-wrap'
         }
-        if (faces[edit.font]) el.style.fontFamily = faces[edit.font]
+        restoreRuns(el,edit,lang)
         if (edit.color) el.style.color = edit.color
       }
+      if (el.tagName !== 'IMG') applyLettering(el,edit.font ?? pageFont)
       const anchor = el.closest('a')
       if (anchor?.classList.contains('external') || anchor?.closest('.mail')) {
         const url = safeLink(edit.url)
@@ -156,6 +171,11 @@ export function decorate(spread, stageLeaf = null) {
     // Keep placements, erasures and replacements separate for each opening.
     const preset = leaf.classList.contains('illuminated') ? edition.front+'-art' : 'art'
     for (const img of ink.querySelectorAll('img:not(.bearing > img)')) add(img, preset)
+    const copyText = ink.querySelector('[data-initial]')
+    if (copyText) {
+      const cap = ink.querySelector('.work-initial')
+      copyText.toggleAttribute('data-drop', copyText.textContent.startsWith(copyText.dataset.initial) && cap.style.display !== 'none')
+    }
     for (const shield of ink.querySelectorAll('.bearing')) add(shield,'shield')
     for (const item of edition?.extras || []) {
       if (item.scope !== scope) continue

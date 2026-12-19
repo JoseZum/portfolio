@@ -49,6 +49,8 @@ function duplicate(whole) {
     // All project variants and diagram steps travel with their leaf. Image bytes can be shared.
     const scope = key => {
       if (key===p.id) return copy.id
+      const plate = api.plateKeys.find(name=>key===name+'@'+p.id)
+      if (plate) return plate+'@'+copy.id
       if (!api.projectPage(p) || !key.startsWith(api.workPrefix(p))) return
       const work = key.slice(api.workPrefix(p).length)
       if (!['left','right'].includes(work)) return api.workPrefix(copy)+work
@@ -214,7 +216,7 @@ function drawOrder() {
 function removeRow(whole) {
   const c = chapterRow(), p = pageRow()
   const removed = whole?c.pages:[p]
-  const owns = key => removed.some(row=>row.id===key || (api.projectPage(row) &&
+  const owns = key => removed.some(row=>row.id===key || api.plateKeys.some(name=>key===name+'@'+row.id) || (api.projectPage(row) &&
     key.startsWith(api.workPrefix(row)) && !['left','right'].includes(key.slice(api.workPrefix(row).length))))
   const changes = {...draft.changes}
   const extras = draft.extras.filter(item=>{

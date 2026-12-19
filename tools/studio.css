@@ -290,3 +290,39 @@ dialog::backdrop{background:#1c0e0999}
 
 #shieldMaker #brandPigment{width:100%;min-height:28px;margin-top:8px}
 #shieldMaker #brandPigment[aria-pressed=true],#shieldMaker #plainShield[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#f1ddbb}
+
+.insert .craft { margin-top: 7px; color: var(--accent); }
+#addShield { width:auto; margin:0; }
+#privateBook { display: flex; margin: 12px auto 4px; color:var(--accent); padding:0 8px; }
+#fontField { margin-top: 10px; }
+#fontDesk { width:min(790px,96vw); padding:20px 23px; max-height:94dvh; }
+#fontDesk h2 { font-size:25px; }
+.typeBody { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:14px 0; }
+.typeBody section { display:flex; flex-direction:column; min-width:0; }
+#fontDesk section button { width:auto; }
+#fontDesk #filterFaces { margin:9px 0; }
+#faceList,#textPieces { position:relative; height:clamp(170px,39vh,338px); border:1px solid #cdbfab; background:#fffbf5; overflow:auto; scrollbar-width:thin; border-radius:6px; }
+#fontDesk #faceList button { display:block; width:100%; text-align:left; padding:9px 13px; border-radius:0; border-bottom:1px solid #e6dacc; }
+#faceList button small,#faceList button span,#textPieces span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#faceList button span { font:26px/1.3 Georgia,serif; }
+#faceList button small { font-size:11px; color:#6f5641; margin-bottom:3px; }
+#faceList button[aria-pressed=true], #textPieces label:has(:checked) { background:#f0dfc4; color:#702614; }
+#fontDesk #textPieces label { cursor:pointer;display:flex;align-items:center;padding:7px 10px;gap:8px;margin:0;font-size:14px;border-bottom:1px solid #eadfcf; }
+#fontDesk #textPieces input { width:16px; height:16px; margin:0; accent-color:var(--accent); flex:none; }
+#typeCount { min-height:34px; font-size:12px; color:#6c543f; }
+#clearMarked { text-decoration:underline; color:var(--accent); }
+#scopeHelp,#faceHelp { font-size:12px; color:#705b48; margin-top:7px; }
+.typeFooter { padding-top:13px; border-top:1px solid var(--line); gap:12px; }
+#fontChoice { text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+#fontDesk #applyFont { width:auto; padding:0 15px; flex:none; }
+@media(max-width:680px) {
+  .insert .craft { flex:1; min-width:185px; margin-top:0; }
+  .insert .craft button { height:30px; min-height:30px; }
+  #fontDesk { padding:10px 14px; }
+  .typeBody { grid-template-columns:1fr; gap:10px; margin:7px 0; }
+  #faceList,#textPieces { height:clamp(110px,20dvh,185px); }
+  #fontDesk #filterFaces,#fontDesk #fontScope { font-size:16px; padding:6px; }
+  #fontDesk #faceList button { padding:4px 10px; }
+  #fontDesk #faceList span { font-size:22px; }
+  #scopeHelp { display:none; }
+}

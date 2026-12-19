@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- jose-zumbado.com serves the book at /medieval and drops trailing slashes. Restore the slash so relative paths stay inside /medieval/. -->
+    <script>if (location.pathname === '/medieval') history.replaceState(null, '', '/medieval/' + location.search + location.hash)</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#271510" />
     <meta
@@ -25,7 +27,7 @@
         <h1>José Fabián Zumbado Ruiz</h1>
         <p>Data Engineer · Costa Rica</p>
         <p>Open the codex with JavaScript over HTTP, or explore the original portfolio.</p>
-        <a href="software/">Software</a> · <a href="ai/">Machine learning</a> ·
+        <a href="../software/">Software</a> · <a href="../ai/">Machine learning</a> ·
         <a href="https://github.com/JoseZum">GitHub</a> · <a href="mailto:josezumbru@gmail.com">Email</a>
       </article>
       <div class="binding" aria-hidden="true"></div>

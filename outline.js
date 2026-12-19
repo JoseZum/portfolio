@@ -1,4 +1,5 @@
-import { names, contents, getPages, art } from './pages.js'
+import { names, contents, getPages, art, projectPlates, researchPlates } from './pages.js'
+import { recordLeaf } from './research.js'
 import { frontStyle, openingArt } from './opening.js'
 import { armorialPage, heraldry } from './armorial.js'
 import { mapLeaf, mapSummary } from './mappae.js'
@@ -13,6 +14,13 @@ export function originalChapters() {
   const works = chapters.find(c => c.id === 'projects')
   for (const map of ['tee', 'ufc']) {
     for (const side of ['left', 'right']) works.pages.push({ id: 'projects/map-'+map+'-'+side, source: 'projects', map, side })
+  }
+  const research = chapters.find(c => c.id === 'research')
+  for (const side of ['left', 'right']) {
+    research.pages.push({ id: 'research/plates-' + side, source: 'research', plates: true, side })
+  }
+  for (const [i,record] of ['observations','trial','results','mistakes'].entries()) {
+    research.pages.push({ id:'research/'+record, source:'research', record, side:i%2?'right':'left' })
   }
   if (document.documentElement.hasAttribute('data-atlas')) {
     const chapter = chapters.find(c=>c.id==='armorial')
@@ -84,6 +92,8 @@ function body(page, opening, openings, t, key, chapters, style) {
   if (page.source === 'blank') return ''
   if (page.source === 'armorial' && page.symbols) return armorialPage(page.side,page)
   if (page.map) return mapLeaf(page.map, page.side, t, first ? mapSummary(page.map, t) : '')
+  if (page.record) return recordLeaf(page.record,t,art)
+  if (page.source === 'research' && page.plates) return researchPlates(page.side, t)
   if (page.source === 'paper') {
     const rubric = first ? `<div class="rubric" lang="la">Capitulum ${number}.</div>` : ''
     return `<article class="text">${rubric}<h2>${esc(page.title)}</h2><p class="opening">${esc(page.text || '')}</p></article>`
@@ -110,10 +120,12 @@ export function openingHTML(openings, index, key, t, chapters) {
   return opening.pages.map((page, side) => {
     const n = index * 2 + 1 + side
     const work = projectPage(page) ? (['tee','ufc','album','bank','morpho'].includes(key) ? key : 'tee') : ''
-    const scope = work ? workPrefix(page)+work : page.id
-    const content = body(page,opening,openings,t,work || key,chapters,style)
+    // Bare chapters keep the project list. Each illustrated selection owns its own editable ink.
+    const plate = page.source==='projects' && page.side==='left' && opening.pages.some(projectPage) && projectPlates.get(key)
+    const scope = plate ? key+'@'+page.id : work ? workPrefix(page)+work : page.id
+    const content = plate ? plate(t,opening.slug) : body(page,opening,openings,t,work || key,chapters,style)
     const vine = page.source === 'systems' ? 'bruges' : 'troyes'
-    const ornament = style !== 'classic' || page.source==='armorial' || page.map ? '' : page.side === 'left' ? art(vine,'vine') :
+    const ornament = plate || page.map || style !== 'classic' || ['armorial','research'].includes(page.source) ? '' : page.side === 'left' ? art(vine,'vine') :
       ['paper','blank'].includes(page.source) ? art('sprig','sprig') : ''
     return `<section class="leaf ${side ? 'recto' : 'verso'} ${page.source} layout-${page.side}${style==='classic'?'':' illuminated '+style}"
       data-page="${page.id}" data-scope="${scope}"${work ? ' data-work="'+work+'"' : ''}${page.spare?' data-spare':''}
