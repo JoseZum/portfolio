@@ -1,7 +1,7 @@
-// Half a megabyte of TESS readings, drawn only by ExoMamba's records. They arrive after the reader
-// starts, and reader.js holds those openings until they have.
-let observations = [], rankCurve = []
-export const observationsReady = import('./observations.js').then((data) => ({ observations, rankCurve } = data))
+// Half a megabyte of TESS readings, drawn only by ExoMamba's records. reader.js asks for them when
+// an opening needs them, or once the first opening has loaded.
+let observations = [], rankCurve = [], asked
+export const loadObservations = () => asked ||= import('./observations.js').then((data) => ({ observations, rankCurve } = data))
 
 // Use one copy of each sector, in observation time order. Blank cadences stay blank.
 const decoded = new Map()

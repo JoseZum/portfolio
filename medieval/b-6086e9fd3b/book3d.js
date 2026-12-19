@@ -658,6 +658,7 @@ export function startBook(env) {
     book.style.removeProperty('transform')
     root.classList.remove('gl')
     delete root.dataset.turn
+    delete root.dataset.lit
     flatten()
   })
 
@@ -1132,7 +1133,8 @@ export function startBook(env) {
   link.href = asset('codex.css')
   const pressReady = new Promise((r) => (link.onload = link.onerror = r))
   const flat = document.createElement('style')
-  flat.textContent = '#book{position:absolute;left:0;top:0;margin:0}#book,.leaf{transform:none!important}'
+  // collect() skips the skin, grain and bookmark, so the press does not even lay them out or fetch their scans.
+  flat.textContent = '#book{position:absolute;left:0;top:0;margin:0}#book,.leaf{transform:none!important}.vellum,.grain,.bookmark{display:none!important}'
   const pressBook = document.createElement('main')
   pressBook.id = 'book'
   press.append(link, flat, pressBook)
@@ -1833,6 +1835,8 @@ export function startBook(env) {
     if (!L.W || !open || !wide.matches || lost || !materials()) return
     if (canvas.hidden) {
       root.classList.add('gl')
+      // unveiled() lends .gl to the flat page while it measures; data-lit marks the book really open.
+      root.dataset.lit = ''
       canvas.hidden = false
       // The book is open on its quarter-size materials: now fetch the full scans behind it.
       for (const full of sharpen.splice(0)) full()
@@ -2065,6 +2069,7 @@ export function startBook(env) {
     painting = turn = drag = selfNav = null
     clearTimeout(spriteTimer)
     delete root.dataset.turn
+    delete root.dataset.lit
     root.classList.remove('gl')
     canvas.hidden = true
     book.style.removeProperty('transform')
