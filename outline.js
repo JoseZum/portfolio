@@ -2,7 +2,7 @@ import { names, contents, getPages, art, projectPlates, researchPlates } from '.
 import { recordLeaf } from './research.js'
 import { frontStyle, openingArt } from './opening.js'
 import { armorialPage, heraldry } from './armorial.js'
-import { mapLeaf, mapSummary } from './mappae.js'
+import { mapLeaf } from './mappae.js'
 
 // A chapter owns ordered leaves. Physical sides and opening numbers are derived, never edit keys.
 export function originalChapters() {
@@ -91,7 +91,11 @@ function body(page, opening, openings, t, key, chapters, style) {
   const number = roman(opening.number)
   if (page.source === 'blank') return ''
   if (page.source === 'armorial' && page.symbols) return armorialPage(page.side,page)
-  if (page.map) return mapLeaf(page.map, page.side, t, first ? mapSummary(page.map, t) : '')
+  if (page.map) {
+    if (!first) return mapLeaf(page.map, t)
+    const works = openings.find(o => o.pages.some(projectPage))
+    return projectPlates.get(page.map)(t, works ? works.slug + '/' + page.map : 'contents')
+  }
   if (page.record) return recordLeaf(page.record,t,art)
   if (page.source === 'research' && page.plates) return researchPlates(page.side, t)
   if (page.source === 'paper') {

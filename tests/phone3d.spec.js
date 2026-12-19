@@ -19,12 +19,14 @@ const camera = (page) => page.evaluate(() => {
   return { mode: leafView.mode, side: leafView.side, zoom: +(view.tzoom / leafFit.zoom).toFixed(3), x: Math.sign(Math.round(view.tfocus[0])) }
 })
 // The camera has taken up the framing its mode asks for, and stopped there.
-const still = (page) => page.waitForFunction(() => {
-  const { view, turn, leafFit, leafView } = window.__codex
+const still = (page, chapter = null) => page.waitForFunction((chapter) => {
+  const { view, turn, leafFit, leafView, open } = window.__codex
+  // Two consecutive right leaves share a camera pose while the destination is still painting.
+  if (chapter !== null && open?.chapter !== chapter) return false
   const whole = leafView.mode === 'whole' || innerHeight < innerWidth
   const aimed = leafView.mode === 'free' || (view.tzoom === (whole ? 1 : leafFit.zoom) && view.tfocus[0] === (whole ? 0 : leafView.side * leafFit.x))
   return leafFit.zoom > 0 && aimed && !turn && Math.abs(view.zoom - view.tzoom) < 0.002 && Math.hypot(view.focus[0] - view.tfocus[0], view.focus[1] - view.tfocus[1]) < 0.5
-})
+}, chapter)
 const opening = (page, slug) => expect(page.locator('#book')).toHaveAttribute('data-opening', slug)
 
 test('A phone reads the lit book one leaf at a time, by swipe, tap, pinch and link', async ({ page }) => {
@@ -129,6 +131,27 @@ test('Edge swipes, interrupted touches and links stay on the requested leaf', as
   await opening(page,'index')
   expect((await camera(page)).mode).toBe('free')
   expect(await page.evaluate(() => [scrollX,scrollY,window.__codex.gl.getError()])).toEqual([0,0,0])
+})
+
+test('The map link frames the chart directly and shields do not turn the page', async ({ page }) => {
+  await page.goto('/#projects/ufc')
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-lit'))
+  await touch(page, [[[.85,.5],[.22,.5]]])
+  await still(page)
+  await page.locator('#detail .map-link').tap()
+  await opening(page, 'projects-folio-5')
+  await still(page, 4)
+  expect((await camera(page)).side).toBe(1)
+  await page.locator('.mappa-station').last().tap()
+  await expect(page.locator('.mappa-legend')).toContainText('standings')
+  expect((await camera(page)).side).toBe(1)
+  await touch(page, [[[.26,.49],[.78,.49]]])
+  await still(page)
+  await page.locator('.election-return').tap()
+  await opening(page, 'projects')
+  await still(page, 2)
+  expect((await camera(page)).side).toBe(1)
+  await expect(page.locator('#detail h2')).toHaveText('UFC Picks')
 })
 
 test('?flat keeps the flowing codex on a phone', async ({ page }) => {

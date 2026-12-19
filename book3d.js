@@ -1484,7 +1484,7 @@ export function startBook(env) {
       const slug = location.hash.slice(1).split('/')[0]
       const detail = env.key() && spread.querySelector('[data-work]') && !spread.querySelector('.project-plate')
       const returning = previous === current + 1 && !env.key()
-      leafView.side = slug === 'contents' || detail || returning ? 1 : -1
+      leafView.side = e.detail.focusRight || slug === 'contents' || detail || returning ? 1 : -1
       if (leafView.mode !== 'whole') leafView.mode = 'leaf'
       slide = 0
     }
@@ -2130,15 +2130,16 @@ export function startBook(env) {
         if (g.link) {
           lastTap = null
           // Chrome can omit click after a cancelled swipe, even with a complete tap on a link.
-          // Only recover internal links, and only if the finger landed and lifted on the same one.
+          // Only recover internal links and map keys where the finger landed and lifted on the same target.
           const link = g.link
-          if (e.isTrusted && link.matches('a[href^="#"]') && link.contains(document.elementFromPoint(e.clientX, e.clientY))) {
+          if (e.isTrusted && link.matches('a[href^="#"], button[data-station]') && link.contains(document.elementFromPoint(e.clientX, e.clientY))) {
             const before = location.href
-            const native = () => cancelAnimationFrame(fallback)
-            const fallback = requestAnimationFrame(() => {
+            // A touch click can arrive after the next paint. Let it win before supplying one.
+            const native = () => clearTimeout(fallback)
+            const fallback = setTimeout(() => {
               link.removeEventListener('click', native)
               if (link.isConnected && location.href === before && !handling && window.getSelection().isCollapsed) link.click()
-            })
+            }, 100)
             link.addEventListener('click', native, { once: true })
           }
           return
