@@ -1,22 +1,49 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" /><base href="/medieval/" />
-    <!-- jose-zumbado.com serves the book at /medieval and drops trailing slashes. Restore the slash so relative URLs and #links resolve inside /medieval/. The published copy also carries <base href="/medieval/"> for the preload scanner. -->
+    <meta charset="utf-8" /><base href="/medieval/b-15a8b89834/" />
+    <!-- jose-zumbado.com serves the book at /medieval and drops trailing slashes. Restore the slash so relative URLs and #links resolve inside /medieval/. The published copy names its build folder in <base> (tools/publish.cjs). -->
     <script>if (location.pathname === '/medieval') history.replaceState(null, '', '/medieval/' + location.search + location.hash)</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- A phone with WebGL 2 lays out the desk, 1000 pixels wide, and the lit book frames one leaf at a time.
-         Without it, with ?flat in the address or with localStorage codexFlat = 'true', the leaves stack as a flat codex. -->
+         Without it, with ?flat in the address or with localStorage codexFlat = 'true', the leaves stack as a flat codex.
+         Wherever the lit book will open, its quarter-size materials are asked for at once (book3d.js, imageTexture). -->
     <script>
       (() => {
-        if (window.top !== window || !matchMedia('(pointer: coarse) and (max-width: 930px)').matches) return
-        if (/[?&]flat\b/.test(location.search)) return
-        try { if (localStorage.getItem('codexFlat') === 'true') return } catch {}
-        const probe = document.createElement('canvas').getContext('webgl2')
-        if (!probe) return
-        probe.getExtension('WEBGL_lose_context')?.loseContext()
-        document.documentElement.dataset.phone = ''
+        const root = document.documentElement
+        const preload = (href, priority = 'auto') => {
+          const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href })
+          link.setAttribute('fetchpriority', priority)
+          document.head.append(link)
+        }
+        const lite = () => root.hasAttribute('data-packed') || ['table', 'binding', 'table-grain', 'table-finish', 'binding-finish',
+          'vellum-verso', 'vellum-recto', 'grain'].forEach((name) => preload('art/lite/' + name + '.webp', 'high'))
+        const phone = () => {
+          if (window.top !== window || !matchMedia('(pointer: coarse) and (max-width: 930px)').matches) return false
+          if (/[?&]flat\b/.test(location.search)) return false
+          try {
+            if (localStorage.getItem('codexFlat') === 'true') return false
+            if (localStorage.getItem('codexLang') === 'es') root.lang = 'es'
+          } catch {}
+          const probe = document.createElement('canvas').getContext('webgl2')
+          probe?.getExtension('WEBGL_lose_context')?.loseContext()
+          return !!probe
+        }
+        if (!phone()) {
+          // The flat codex shows its first leaf on this skin; on a desk the lit book follows.
+          preload('art/vellum-verso.webp')
+          if (window.top === window && matchMedia('(min-width: 931px)').matches) lite()
+          return
+        }
+        root.dataset.phone = ''
         document.querySelector('meta[name=viewport]').content = 'width=1000, user-scalable=no'
+        lite()
+        // A book that has not opened after half a minute gives way to the flat codex.
+        setTimeout(() => {
+          if (root.classList.contains('gl') || !root.hasAttribute('data-phone')) return
+          delete root.dataset.phone
+          document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1'
+        }, 30000)
       })()
     </script>
     <meta name="theme-color" content="#271510" />
@@ -25,12 +52,27 @@
       content="José Fabián Zumbado Ruiz, data engineer in Costa Rica. An illuminated codex of software, data systems and exoplanet research."
     />
     <title>José Fabián Zumbado Ruiz · Codex</title>
+    <link rel="modulepreload" href="reader.js" />
+    <link rel="modulepreload" href="outline.js" />
+    <link rel="modulepreload" href="pages.js" />
+    <link rel="modulepreload" href="assets.js" />
+    <link rel="modulepreload" href="transit.js" />
+    <link rel="modulepreload" href="armorial.js" />
+    <link rel="modulepreload" href="research.js" />
+    <link rel="modulepreload" href="opening.js" />
+    <link rel="modulepreload" href="edition.js" />
+    <link rel="modulepreload" href="lettering.js" />
+    <link rel="modulepreload" href="mappae.js" />
+    <link rel="modulepreload" href="wear.js" />
+    <link rel="modulepreload" href="turn.js" />
+    <link rel="modulepreload" href="book3d.js" />
+    <link rel="modulepreload" href="paint.js" />
+    <link rel="modulepreload" href="music.js" />
     <link rel="icon" href="art/eclipse.webp" />
     <link rel="preload" href="fonts/unifrakturmaguntia.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/missaali.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/aboensis.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="art/vellum-verso.webp" as="image" />
     <link rel="preload" href="fonts/eb-garamond.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="codex.css" />
     <script type="module" src="reader.js"></script>

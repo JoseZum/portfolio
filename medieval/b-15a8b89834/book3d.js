@@ -674,12 +674,15 @@ export function startBook(env) {
   }
   const levels = (w, h) => Math.floor(Math.log2(Math.max(w, h))) + 1
 
+  // On the web each material first arrives as a quarter-size copy from art/lite, so the book opens
+  // within the bytes of its first opening. The full scans start once that opening is on screen and
+  // replace the copies between turns. Offline copies already hold every picture.
+  const sharpen = []
+  const liteFirst = !globalThis.codexResources
   function imageTexture(src, { format = 'srgb', wrap = gl.REPEAT } = {}) {
     const t = gl.createTexture()
     t.size = [1, 1]
-    const img = new Image()
-    img.src = asset(src)
-    t.ready = img.decode().then(() => {
+    const upload = (img) => {
       gl.bindTexture(gl.TEXTURE_2D, t)
       if (format === 'gray') gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img)
       else gl.texImage2D(gl.TEXTURE_2D, 0, format === 'linear' ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img)
@@ -691,11 +694,28 @@ export function startBook(env) {
       t.size = [img.naturalWidth, img.naturalHeight]
       t.loaded = true
       wake()
+    }
+    const load = (path) => {
+      const img = new Image()
+      img.src = asset(path)
+      return img.decode().then(() => img)
+    }
+    let fetching
+    const full = () => fetching ||= load(src).then((img) => {
+      t.sharp = true
+      // A leaf in motion keeps its frames: the sharper scan waits for it to land.
+      const apply = () => (turn || drag ? setTimeout(apply, 250) : upload(img))
+      apply()
     }, error => {
       // Leaving the book can cancel an outstanding decode. A failed material
       // leaves the readable DOM in place, since materials() stays false.
       if (document.visibilityState !== 'hidden') console.warn('Could not load', src, error)
     })
+    if (!liteFirst) t.ready = full()
+    else {
+      t.ready = load(src.replace(/^art\//, 'art/lite/')).then((img) => t.sharp || upload(img), full)
+      sharpen.push(full)
+    }
     return t
   }
   const coverMap = (name,format='srgb') => imageTexture('art/'+name+'.webp',{format,wrap:gl.MIRRORED_REPEAT})
@@ -1120,6 +1140,8 @@ export function startBook(env) {
   function paintPress(chapter) {
     const job = pressing.then(async () => {
       await pressReady
+      // A neighbour that draws the emblems or the TESS readings is pressed once they have arrived.
+      await env.ready?.(chapter)
       if (!wide.matches || lost || chapter >= env.count || Math.abs(chapter - env.chapter()) > 1) return null
       const { spreadHTML, toolsHTML, name } = env.markup(chapter)
       const want = root.lang, edition = book.dataset.reading
@@ -1812,6 +1834,8 @@ export function startBook(env) {
     if (canvas.hidden) {
       root.classList.add('gl')
       canvas.hidden = false
+      // The book is open on its quarter-size materials: now fetch the full scans behind it.
+      for (const full of sharpen.splice(0)) full()
     }
     const moving = step(dt, now)
     // One sample per device pixel, throughout: resampling to the screen softens the ink, and a
@@ -2094,6 +2118,8 @@ export function startBook(env) {
     wake()
   })
   onRender({ detail: { previous: -1, current: env.chapter() } })
-  window.__codex = { get open() { return open }, gl, sheets, L, pointer, view, leafFit, leafView, get ribbonPull() { return ribbonPull }, get turn() { return turn } }
+  const allMaterials = [wood, leather, woodGrain, woodFinish, hideFinish, skins.verso, skins.recto, grain]
+  window.__codex = { get open() { return open }, gl, sheets, L, pointer, view, leafFit, leafView, get ribbonPull() { return ribbonPull }, get turn() { return turn },
+    get sharp() { return allMaterials.every((t) => t.sharp) } }
   return { active: true }
 }

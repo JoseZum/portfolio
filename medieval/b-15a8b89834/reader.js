@@ -1,10 +1,10 @@
 import { fitContents, contentsLimit, originalChapters, arrange, chapterInfo, entryKey, openingHTML, localize, roman, workPrefix, projectPage } from './outline.js'
 import { edition, composing, decorate, positionPiece, useEdition } from './edition.js'
 import { asset } from './assets.js'
-import { heraldry } from './armorial.js'
+import { heraldry, emblemsReady } from './armorial.js'
 import { defaultWear, dressPaper } from './wear.js'
 import { names, arrow, getPages, explain, projectPlates, researchPlates, art } from './pages.js'
-import { installNotes, recordLeaf } from './research.js'
+import { installNotes, recordLeaf, observationsReady } from './research.js'
 import { startInstrument } from './transit.js'
 import { endTurn, single, turn } from './turn.js'
 import { flatten, startBook } from './book3d.js'
@@ -41,6 +41,17 @@ const soundIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentCo
   <path class="loud" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
 </svg>`
 
+// The emblems and the TESS readings arrive after the reader starts. Studio, edited copies and the
+// atlas may draw them anywhere, so they wait for both; the reader holds only the openings that draw them.
+if (edition || composing || document.documentElement.hasAttribute('data-atlas')) {
+  await Promise.all([emblemsReady, observationsReady]).catch(() => {})
+}
+const settled = new Set()
+for (const data of [emblemsReady, observationsReady]) data.then(() => settled.add(data), () => settled.add(data))
+const needs = (o) => {
+  const data = o?.pages.some(p => p.record) ? observationsReady : o?.pages.some(p => p.map || p.source === 'armorial') ? emblemsReady : null
+  return data && !settled.has(data) ? data.catch(() => {}) : null
+}
 let chapters = edition?.chapters || originalChapters()
 let openings = arrange(chapters)
 const slugAt = i => openings[i]?.slug
@@ -93,11 +104,18 @@ const rendered = (previous) =>
   document.dispatchEvent(new CustomEvent('codex:render', { detail: { previous, current } }))
 
 const editing = () => document.documentElement.hasAttribute('data-design')
-function openHash() {
-  const previous = current
-  const pages = Array.from(spread.children)
+let asked = 0
+async function openHash() {
+  const ask = ++asked
   const initial = document.documentElement.hasAttribute('data-atlas') ? 'armorial' : 'index'
   const [slug, subpage] = (location.hash.slice(1) || initial).split('/')
+  const wait = needs(openings.find(o => o.slug === slug))
+  if (wait) {
+    await wait
+    if (ask !== asked) return
+  }
+  const previous = current
+  const pages = Array.from(spread.children)
   current = Math.max(0, openings.findIndex(o => o.slug === slug))
   render()
 
@@ -173,7 +191,7 @@ tools.addEventListener('click', (e) => {
   }
 })
 window.addEventListener('hashchange', openHash)
-openHash()
+await openHash()
 book.querySelector('.fallback').remove()
 // The lit, three-dimensional book on wide screens; the flat codex remains everywhere else.
 try {
@@ -184,6 +202,7 @@ try {
     decorate: decorateOpening,
     get count() { return openings.length },
     chapter: () => current,
+    ready: (chapter) => needs(openings[chapter]),
     key: () => location.hash.split('/')[1] || '',
     go: (chapter) => (location.hash = slugAt(chapter)),
     markup: (chapter) => ({
@@ -203,7 +222,10 @@ try {
 document.addEventListener('click', async (e) => {
   if (e.defaultPrevented) return
   const same = e.target.closest('a[href^="#"]')
-  if (same && (composing || same.hash === location.hash)) {
+  // The published book names its build folder in <base>, so a fragment would resolve there. A link
+  // opened in a new tab goes there and is sent back to /medieval by vercel.json on main.
+  const away = same && !e.ctrlKey && !e.metaKey && !e.shiftKey && same.href.split('#')[0] !== location.href.split('#')[0]
+  if (same && (composing || away || same.hash === location.hash)) {
     // A fragment link in an embedded document otherwise resolves against the studio's URL.
     e.preventDefault()
     if (same.hash === location.hash) openHash()

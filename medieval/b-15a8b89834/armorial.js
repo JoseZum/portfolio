@@ -1,4 +1,7 @@
-import { emblems } from './emblems.js'
+// The catalogue of emblems is large, and only the armorial, the charts and Studio draw from it.
+// It arrives after the reader starts, and reader.js holds those openings until it has.
+let emblems = {}
+export const emblemsReady = import('./emblems.js').then((data) => { emblems = data.emblems })
 
 // One ground colour per escutcheon. The light charges take the colour of the actual leaf.
 const palette = {
@@ -13,11 +16,11 @@ const shapes = [
   'M7 7 L154 9 L150 76 C147 127 121 160 82 175 C43 163 9 132 9 77 Z',
   'M9 8 L152 7 Q156 58 152 104 C150 144 116 166 80 176 C42 165 10 139 9 103 Z',
 ]
-const ids = Object.keys(emblems)
-const catalogue = ids.map(id=>{
+let catalogue = null
+const listed = () => catalogue || (Object.keys(emblems).length ? catalogue = Object.keys(emblems).map(id=>{
   const {name,title,group,color} = emblems[id]
   return {id,name,title,group,color}
-})
+}) : [])
 const left = ['python','typescript','postgresql','fastapi','docker','mongodb','apacheairflow','apachespark','react']
 const right = ['aws-ec2','aws-fargate','aws-lambda',
   'aws-s3','aws-dynamodb','aws-rds','aws-aurora',
@@ -141,4 +144,4 @@ export function armorialPage(side,page={}) {
   return `<section class="roll"><h2>${escape(heading)}</h2><div class="bearings${marks.length===10?' ten':''}">${figures}</div></section>`
 }
 
-export const heraldry = {catalogue,palette,shieldSVG,pages}
+export const heraldry = {get catalogue() { return listed() },palette,shieldSVG,pages}
