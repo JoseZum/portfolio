@@ -26,7 +26,8 @@ const modules = {}
 function include(name) {
   if (modules[name]) return
   const source = read(name)
-  for (const [, dep] of source.matchAll(/from ['"]\.\/([\w.-]+\.js)['"]/g)) include(dep)
+  // Static imports and the import('./…') of data that the reader loads after it starts.
+  for (const [, dep] of source.matchAll(/(?:from |import\()['"]\.\/([\w.-]+\.js)['"]/g)) include(dep)
   modules[name] = source
 }
 include('reader.js')
@@ -73,14 +74,14 @@ function unpack(files, sources, css, credits) {
   document.head.append(icon)
   const js = {}
   for (const [name, code] of Object.entries(sources)) {
-    const local = code.replace(/from ['"]\.\/([\w.-]+\.js)['"]/g, (_, dep) => "from '" + js[dep] + "'")
+    const local = code.replace(/(from |import\()['"]\.\/([\w.-]+\.js)['"]/g, (_, how, dep) => how + "'" + js[dep] + "'")
     js[name] = blob(local, 'text/javascript')
   }
   return import(js['reader.js'])
 }
 const values = JSON.stringify([packed, modules, stylesheet, credits]).replaceAll('<', '\\u003c')
 const result = read('index.html')
-  .replace('<html lang="en">','<html lang="en" data-front="'+front+'"'+(process.argv.includes('--atlas')?' data-atlas':'')+'>')
+  .replace('<html lang="en">','<html lang="en" data-packed data-front="'+front+'"'+(process.argv.includes('--atlas')?' data-atlas':'')+'>')
   .replace(/<link [^>]+>/g, '')
   .replace(/<script type="module".+<\/script>/, () => '<script type="module">(' + unpack + ')(...' + values + ')</script>')
   .replace(/<p>Open the codex[\s\S]+?<a href="https:\/\/github.com\/JoseZum"/,
